@@ -12,6 +12,7 @@ import '../screens/home/home_screen.dart';
 import '../screens/vehicles/vehicle_management_screen.dart';
 import '../screens/maintenance/maintenance_screen.dart';
 import '../screens/settings/settings_screen.dart';
+import '../screens/reports/advanced_reports_screen.dart';
 import '../widgets/scaffold_with_nav_bar.dart';
 
 class AppRouter {
@@ -60,7 +61,11 @@ class AppRouter {
         GoRoute(
           path: '/platforms',
           builder: (context, state) => const PlatformManagementScreen(),
-        ),                        
+        ),
+        GoRoute(
+          path: '/advanced-reports',
+          builder: (context, state) => const AdvancedReportsScreen(),
+        ),
         ShellRoute(
           navigatorKey: _shellNavigatorKey,
           builder: (context, state, child) {

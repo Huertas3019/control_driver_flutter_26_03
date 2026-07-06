@@ -57,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               _buildFinancialOverview(),
               const SizedBox(height: 24),
+              _buildAdvancedReportsCard(context),
+              const SizedBox(height: 24),
               ReportsWidgets.buildReports(context, context.watch<ExpenseProvider>(), incomeProvider),
             ],
           ),
@@ -421,5 +423,54 @@ class _HomeScreenState extends State<HomeScreen> {
       incomeProvider.updateFilter(picked);
       expenseProvider.updateFilter(picked);
     }
+  }
+
+  Widget _buildAdvancedReportsCard(BuildContext context) {
+    return InkWell(
+      onTap: () => context.push('/advanced-reports'),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF673AB7), Color(0xFF512DA8)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF673AB7).withOpacity(0.3),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.insights, color: Colors.white, size: 32),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Análisis Avanzado', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text('Descubre tus mejores días, semanas y meses para trabajar', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 13)),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
+          ],
+        ),
+      ),
+    );
   }
 }
