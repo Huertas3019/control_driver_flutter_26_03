@@ -242,9 +242,10 @@ class ExpensesScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: selectedCategory,
-                  hint: const Text('Categoría'),
-                  items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                  hint: const Text('Categoría', overflow: TextOverflow.ellipsis),
+                  items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c, overflow: TextOverflow.ellipsis))).toList(),
                   onChanged: (value) {
                     setState(() {
                       selectedCategory = value;

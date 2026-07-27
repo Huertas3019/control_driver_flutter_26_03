@@ -106,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Card(
       child: DropdownButtonFormField<Vehicle>(
         key: ValueKey(selectedVehicle),
+        isExpanded: true,
         initialValue: selectedVehicle,
         onChanged: (Vehicle? newValue) {
           setState(() {
@@ -116,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
         items: provider.vehicles.map<DropdownMenuItem<Vehicle>>((Vehicle vehicle) {
           return DropdownMenuItem<Vehicle>(
             value: vehicle,
-            child: Text('${vehicle.brand} ${vehicle.model}'),
+            child: Text('${vehicle.brand} ${vehicle.model}', overflow: TextOverflow.ellipsis),
           );
         }).toList(),
         decoration: InputDecoration(

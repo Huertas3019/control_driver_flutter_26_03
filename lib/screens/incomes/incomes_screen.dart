@@ -213,9 +213,10 @@ class IncomesScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     if (!isEditing)
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: selectedPlatform,
-                        hint: const Text('Plataforma (Uber, Didi, etc.)'),
-                        items: platforms.map((p) => DropdownMenuItem(value: p.name, child: Text(p.name))).toList(),
+                        hint: const Text('Plataforma (Uber, Didi, etc.)', overflow: TextOverflow.ellipsis),
+                        items: platforms.map((p) => DropdownMenuItem(value: p.name, child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
                         onChanged: (value) => selectedPlatform = value,
                         validator: (value) => value == null ? 'Selecciona una plataforma' : null,
                       ),
