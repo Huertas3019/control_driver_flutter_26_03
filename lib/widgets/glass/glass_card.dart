@@ -1,8 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
-/// A sleek translucent glassmorphic card widget with backdrop blur,
-/// glowing border, and rounded corners.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -27,8 +25,9 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defaultBg = const Color(0xFF112240).withValues(alpha: 0.55);
-    final defaultBorder = const Color(0xFF81D4FA).withValues(alpha: 0.25);
+    final theme = Theme.of(context);
+    final defaultBg = theme.cardTheme.color ?? const Color(0xFF112240).withValues(alpha: 0.55);
+    final defaultBorder = theme.colorScheme.secondary.withValues(alpha: 0.25);
 
     Widget content = Container(
       padding: padding ?? const EdgeInsets.all(16.0),
@@ -47,7 +46,7 @@ class GlassCard extends StatelessWidget {
             offset: const Offset(0, 8),
           ),
           BoxShadow(
-            color: const Color(0xFF039BE5).withValues(alpha: 0.08),
+            color: theme.colorScheme.primary.withValues(alpha: 0.08),
             blurRadius: 12,
             spreadRadius: -2,
             offset: const Offset(0, -2),

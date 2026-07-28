@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:myapp/widgets/glass/glass_background.dart';
+import 'package:myapp/widgets/glass/glass_card.dart';
 
 class IncomesScreen extends StatelessWidget {
   const IncomesScreen({super.key});
@@ -55,14 +56,11 @@ class IncomesScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final income = incomes[index];
                     final isCompleted = income.isCompleted;
-                    return Card(
+                    return GlassCard(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: isCompleted ? const Color(0xFF039BE5).withValues(alpha:0.3) : Colors.amber.withValues(alpha:0.3)),
-                        ),
-                        child: ListTile(
+                      padding: EdgeInsets.zero,
+                      borderColor: isCompleted ? const Color(0xFF039BE5).withValues(alpha: 0.4) : Colors.amber.withValues(alpha: 0.4),
+                      child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           leading: Container(
                             padding: const EdgeInsets.all(12),
@@ -91,34 +89,52 @@ class IncomesScreen extends StatelessWidget {
                               Text('${income.date.day}/${income.date.month}/${income.date.year}${isCompleted ? ' | Kms: ${income.kilometersDriven} | Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}' : ' | Inició: ${income.initialOdometer}km'}', style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha:0.7), fontSize: 13)),
                             ],
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
+                          trailing: PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_vert, color: Colors.white70),
+                            onSelected: (value) {
+                              if (value == 'edit') {
+                                _showIncomeDialog(context, incomeProvider, income: income);
+                              } else if (value == 'delete') {
+                                _confirmDelete(context, incomeProvider, income);
+                              }
+                            },
+                            itemBuilder: (context) => [
                               if (!isCompleted)
-                                IconButton(
-                                  icon: const Icon(Icons.flag_rounded, color: Colors.amber),
-                                  tooltip: 'Finalizar Jornada',
-                                  onPressed: () => _showIncomeDialog(context, incomeProvider, income: income),
+                                const PopupMenuItem(
+                                  value: 'edit',
+                                  child: ListTile(
+                                    leading: Icon(Icons.flag_rounded, color: Colors.amber),
+                                    title: Text('Finalizar Jornada'),
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
                                 ),
                               if (isCompleted)
-                                IconButton(
-                                  icon: const Icon(Icons.edit_rounded, color: Color(0xFF0288D1)),
-                                  tooltip: 'Editar',
-                                  onPressed: () => _showIncomeDialog(context, incomeProvider, income: income),
+                                const PopupMenuItem(
+                                  value: 'edit',
+                                  child: ListTile(
+                                    leading: Icon(Icons.edit_rounded, color: Color(0xFF0288D1)),
+                                    title: Text('Editar'),
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
                                 ),
-                              const SizedBox(width: 4),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                                tooltip: 'Eliminar',
-                                onPressed: () => _confirmDelete(context, incomeProvider, income),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: ListTile(
+                                  leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                                  title: const Text('Eliminar'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  onTap: () => Navigator.of(context).pop(),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           final hasActive = incomeProvider.filteredIncomes.any((i) => !i.isCompleted);

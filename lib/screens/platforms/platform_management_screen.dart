@@ -1,10 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/platform_model.dart';
 import 'package:myapp/providers/platform_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
+import 'package:myapp/widgets/glass/glass_background.dart';
+import 'package:myapp/widgets/glass/glass_card.dart';
 
 class PlatformManagementScreen extends StatelessWidget {
   const PlatformManagementScreen({super.key});
@@ -14,54 +15,62 @@ class PlatformManagementScreen extends StatelessWidget {
     final platformProvider = context.watch<PlatformProvider>();
     final platforms = platformProvider.platforms;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/settings');
-            }
-          },
-        ),
-        title: const Text('Mis Plataformas'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => _showPlatformDialog(context, platformProvider),
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/settings');
+              }
+            },
           ),
-        ],
-      ),
-      body: platformProvider.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : platforms.isEmpty
-              ? const Center(child: Text('No tienes plataformas registradas.'))
-              : ListView.builder(
-                  itemCount: platforms.length,
-                  itemBuilder: (context, index) {
-                    final platform = platforms[index];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-                      child: ListTile(
-                        title: Text(platform.name),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit, color: Colors.blue),
-                              onPressed: () => _showPlatformDialog(context, platformProvider, platform: platform),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => platformProvider.deletePlatform(platform.id!),
-                            ),
-                          ],
+          title: const Text('Mis Plataformas'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: () => _showPlatformDialog(context, platformProvider),
+            ),
+          ],
+        ),
+        body: platformProvider.isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : platforms.isEmpty
+                ? const Center(child: Text('No tienes plataformas registradas.'))
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: platforms.length,
+                    itemBuilder: (context, index) {
+                      final platform = platforms[index];
+                      return GlassCard(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.zero,
+                        child: ListTile(
+                          title: Text(platform.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold)),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit, color: Color(0xFF81D4FA)),
+                                onPressed: () => _showPlatformDialog(context, platformProvider, platform: platform),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                onPressed: () => platformProvider.deletePlatform(platform.id!),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },), 
+                      );
+                    },
+                  ),
+      ),
     );
   }
 
@@ -99,7 +108,7 @@ class PlatformManagementScreen extends StatelessWidget {
 
                 final newPlatform = Platform(
                   id: platform?.id ?? const Uuid().v4(),
-                  userId: currentUserId, 
+                  userId: currentUserId,
                   name: nameController.text,
                 );
 

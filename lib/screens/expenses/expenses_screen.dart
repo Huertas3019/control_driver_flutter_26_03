@@ -164,21 +164,33 @@ class ExpensesScreen extends StatelessWidget {
                                       '\$${expense.amount.toStringAsFixed(2)}',
                                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                     ),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.edit_rounded, size: 18, color: Color(0xFF0288D1)),
-                                          padding: const EdgeInsets.all(4),
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () => _showExpenseDialog(context, expenseProvider, expense: expense),
+                                    PopupMenuButton<String>(
+                                      icon: const Icon(Icons.more_horiz, color: Colors.white70, size: 22),
+                                      onSelected: (value) {
+                                        if (value == 'edit') {
+                                          _showExpenseDialog(context, expenseProvider, expense: expense);
+                                        } else if (value == 'delete') {
+                                          expenseProvider.deleteExpense(expense.id!);
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        PopupMenuItem(
+                                          value: 'edit',
+                                          child: ListTile(
+                                            leading: const Icon(Icons.edit_rounded, color: Color(0xFF0288D1)),
+                                            title: const Text('Editar'),
+                                            dense: true,
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
                                         ),
-                                        const SizedBox(width: 4),
-                                        IconButton(
-                                          icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
-                                          padding: const EdgeInsets.all(4),
-                                          constraints: const BoxConstraints(),
-                                          onPressed: () => expenseProvider.deleteExpense(expense.id!),
+                                        PopupMenuItem(
+                                          value: 'delete',
+                                          child: ListTile(
+                                            leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                                            title: const Text('Eliminar'),
+                                            dense: true,
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
                                         ),
                                       ],
                                     ),

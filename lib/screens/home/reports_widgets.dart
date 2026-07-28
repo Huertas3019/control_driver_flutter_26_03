@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 
 import 'package:myapp/providers/expense_provider.dart';
 import 'package:myapp/providers/income_provider.dart';
+import 'package:myapp/widgets/glass/glass_card.dart';
 
 class ReportsWidgets {
   static Widget buildReports(BuildContext context, ExpenseProvider expenseProvider, IncomeProvider incomeProvider) {
@@ -10,12 +11,12 @@ class ReportsWidgets {
     final expenses = expenseProvider.filteredExpenses;
 
     final totalExpenses = expenses.fold<double>(0, (sum, item) => sum + item.amount);
-    
+
     final totalGrossIncome = incomes.fold<double>(
         0, (sum, item) => sum + (item.subtotalEarning ?? 0.0) + (item.extraEarning ?? 0.0));
-    
+
     final totalEstimatedNet = incomes.fold<double>(0, (sum, item) => sum + item.totalEarning);
-    
+
     final realBalance = totalGrossIncome - totalExpenses;
 
     final totalKms = incomes.fold<int>(0, (sum, item) => sum + item.kilometersDriven);
@@ -56,20 +57,7 @@ class ReportsWidgets {
   }
 
   static Widget _buildFinancialSummary(BuildContext context, double grossIncome, double expenses, double balance, double estimatedNet) {
-    return Container(
-      padding: const EdgeInsets.all(20.0),
-      decoration: BoxDecoration(
-        color: const Color(0xFF112240),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF0288D1).withValues(alpha: 0.3)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return GlassCard(
       child: Column(
         children: [
           Text('Resumen Financiero Real', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -82,11 +70,11 @@ class ReportsWidgets {
             child: Divider(color: const Color(0xFF0288D1).withValues(alpha: 0.3), thickness: 1),
           ),
           _buildSummaryRow(
-            'Balance de Caja:', 
-            '\$${balance.toStringAsFixed(2)}', 
-            balance >= 0 ? const Color(0xFF039BE5) : Colors.orangeAccent, 
+            'Balance de Caja:',
+            '\$${balance.toStringAsFixed(2)}',
+            balance >= 0 ? const Color(0xFF039BE5) : Colors.orangeAccent,
             isBold: true,
-            size: 20
+            size: 20,
           ),
           const SizedBox(height: 12),
           Text(
@@ -115,20 +103,8 @@ class ReportsWidgets {
     final costPerKm = kms > 0 ? expenses / kms : 0.0;
     final profitPerKm = earningsPerKm - costPerKm;
 
-    return Container(
-      padding: const EdgeInsets.all(20.0),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E3A8A),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF0288D1).withValues(alpha: 0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return GlassCard(
+      backgroundColor: Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.2),
       child: Column(
         children: [
           Text('Rendimiento por KM', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -143,11 +119,11 @@ class ReportsWidgets {
             child: Divider(color: const Color(0xFF039BE5).withValues(alpha: 0.5), thickness: 1),
           ),
           _buildSummaryRow(
-            'Ganancia por KM:', 
-            '\$${profitPerKm.toStringAsFixed(2)}', 
-            profitPerKm >= 0 ? const Color(0xFF039BE5) : Colors.orangeAccent, 
+            'Ganancia por KM:',
+            '\$${profitPerKm.toStringAsFixed(2)}',
+            profitPerKm >= 0 ? const Color(0xFF039BE5) : Colors.orangeAccent,
             isBold: true,
-            size: 18
+            size: 18,
           ),
         ],
       ),
@@ -180,35 +156,37 @@ class ReportsWidgets {
       );
     }).toList();
 
-    return Column(
-      children: [
-        SizedBox(
-          height: 200,
-          child: PieChart(
-            PieChartData(
-              sections: sections,
-              borderData: FlBorderData(show: false),
-              sectionsSpace: 4,
-              centerSpaceRadius: 40,
+    return GlassCard(
+      child: Column(
+        children: [
+          SizedBox(
+            height: 200,
+            child: PieChart(
+              PieChartData(
+                sections: sections,
+                borderData: FlBorderData(show: false),
+                sectionsSpace: 4,
+                centerSpaceRadius: 40,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          children: data.keys.map((key) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(width: 12, height: 12, color: isIncome ? _getColorForPlatform(key) : _getColorForCategory(key)),
-                const SizedBox(width: 4),
-                Text(key, style: const TextStyle(fontSize: 12)),
-              ],
-            );
-          }).toList(),
-        ),
-      ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: data.keys.map((key) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(width: 12, height: 12, color: isIncome ? _getColorForPlatform(key) : _getColorForCategory(key)),
+                  const SizedBox(width: 4),
+                  Text(key, style: const TextStyle(fontSize: 12)),
+                ],
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 
