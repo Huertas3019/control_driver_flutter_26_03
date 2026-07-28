@@ -9,6 +9,8 @@ import 'package:myapp/services/analytics_engine.dart';
 import 'package:myapp/models/income_model.dart';
 import 'package:myapp/models/expense_model.dart';
 
+import 'package:myapp/widgets/glass/glass_background.dart';
+
 class ChartDataPoint {
   final DateTime date;
   final double netAmount;
@@ -95,25 +97,28 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     final filteredIncomes = _getFilteredIncomes(incomeProvider.incomes);
     final filteredExpenses = _getFilteredExpenses(expenseProvider.expenses);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Análisis Avanzado'),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildTimeframeSelector(),
-            const SizedBox(height: 24),
-            _buildInsightsSection(context, filteredIncomes),
-            const SizedBox(height: 24),
-            _buildNetEarningsChart(context, filteredIncomes, filteredExpenses),
-            const SizedBox(height: 24),
-            _buildMileageEfficiency(context, filteredIncomes, filteredExpenses),
-          ],
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text('Análisis Avanzado'),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildTimeframeSelector(),
+              const SizedBox(height: 24),
+              _buildInsightsSection(context, filteredIncomes),
+              const SizedBox(height: 24),
+              _buildNetEarningsChart(context, filteredIncomes, filteredExpenses),
+              const SizedBox(height: 24),
+              _buildMileageEfficiency(context, filteredIncomes, filteredExpenses),
+            ],
+          ),
         ),
       ),
     );
@@ -122,7 +127,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   Widget _buildTimeframeSelector() {
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.5),
+        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -196,8 +201,8 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        border: Border.all(color: color.withOpacity(0.3)),
+        color: color.withValues(alpha: 0.1),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -206,7 +211,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.2),
+              color: color.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 28),
@@ -268,7 +273,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -338,7 +343,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
                     dotData: const FlDotData(show: true),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: Colors.lightBlueAccent.withOpacity(0.2),
+                      color: Colors.lightBlueAccent.withValues(alpha: 0.2),
                     ),
                   ),
                 ],
@@ -372,7 +377,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.indigo.withOpacity(0.3),
+            color: Colors.indigo.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

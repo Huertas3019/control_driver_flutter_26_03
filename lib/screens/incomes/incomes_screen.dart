@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:myapp/widgets/glass/glass_background.dart';
+
 class IncomesScreen extends StatelessWidget {
   const IncomesScreen({super.key});
 
@@ -18,29 +20,32 @@ class IncomesScreen extends StatelessWidget {
     final incomes = incomeProvider.filteredIncomes;
     final monthName = DateFormat('MMMM yyyy', 'es').format(incomeProvider.selectedDate);
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/');
-            }
-          },
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/');
+              }
+            },
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Ingresos y Jornadas'),
+              Text(
+                monthName,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+              ),
+            ],
+          ),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Ingresos y Jornadas'),
-            Text(
-              monthName,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-            ),
-          ],
-        ),
-      ),
       body: incomeProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : incomes.isEmpty
@@ -130,8 +135,9 @@ class IncomesScreen extends StatelessWidget {
         },
         child: const Icon(Icons.add),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _confirmDelete(BuildContext context, IncomeProvider provider, Income income) {
     showDialog(
@@ -172,7 +178,6 @@ class IncomesScreen extends StatelessWidget {
     final selectedVehicle = vehicleProvider.selectedVehicle;
     final vehicleId = selectedVehicle?.id;
     final expenseProvider = Provider.of<ExpenseProvider>(context, listen: false);
-    final platforms = Provider.of<PlatformProvider>(context, listen: false).platforms;
 
     DateTime selectedDate = income?.date ?? DateTime.now();
 
@@ -212,13 +217,27 @@ class IncomesScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     if (!isEditing)
-                      DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        initialValue: selectedPlatform,
-                        hint: const Text('Plataforma (Uber, Didi, etc.)', overflow: TextOverflow.ellipsis),
-                        items: platforms.map((p) => DropdownMenuItem(value: p.name, child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
-                        onChanged: (value) => selectedPlatform = value,
-                        validator: (value) => value == null ? 'Selecciona una plataforma' : null,
+                      Consumer<PlatformProvider>(
+                        builder: (context, platformProvider, child) {
+                          final platformsList = platformProvider.platforms;
+                          final isValidValue = platformsList.any((p) => p.name == selectedPlatform);
+                          final currentValue = isValidValue ? selectedPlatform : null;
+                          return DropdownButtonFormField<String>(
+                            key: ValueKey(currentValue),
+                            isExpanded: true,
+                            initialValue: currentValue,
+                            hint: platformProvider.isLoading 
+                                ? const Text('Cargando plataformas...') 
+                                : const Text('Plataforma (Uber, Didi, etc.)', overflow: TextOverflow.ellipsis),
+                            items: platformsList.map((p) => DropdownMenuItem(value: p.name, child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
+                            onChanged: (value) {
+                              setState(() {
+                                selectedPlatform = value;
+                              });
+                            },
+                            validator: (value) => value == null ? 'Selecciona una plataforma' : null,
+                          );
+                        },
                       ),
                     if (isEditing)
                        Padding(

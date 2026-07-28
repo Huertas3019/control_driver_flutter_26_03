@@ -5,6 +5,8 @@ import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/models/maintenance_model.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:myapp/widgets/glass/glass_background.dart';
+
 class MaintenanceScreen extends StatefulWidget {
   const MaintenanceScreen({super.key});
 
@@ -21,9 +23,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final selectedVehicleId = vehicleProvider.selectedVehicle?.id;
     
     if (selectedVehicleId == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Mantenimiento')),
-        body: const Center(child: Text('Selecciona un vehículo en Inicio primero.')),
+      return GlassBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Mantenimiento')),
+          body: const Center(child: Text('Selecciona un vehículo en Inicio primero.')),
+        ),
       );
     }
 
@@ -31,51 +36,59 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         .where((m) => m.vehicleId == selectedVehicleId)
         .toList();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mantenimiento'),
-      ),
-      body: maintenanceProvider.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : maintenances.isEmpty
-              ? const Center(child: Text('No hay mantenimientos registrados.'))
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: maintenances.length,
-                  itemBuilder: (context, index) {
-                    final m = maintenances[index];
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.build, color: Colors.blueGrey),
-                        title: Text(m.description, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('Último: ${m.lastMaintenanceKm} km | Próximo: ${m.nextDueKm} km\nIntervalo: ${m.intervalKm} km'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, color: Colors.blue),
-                              tooltip: 'Editar mantenimiento',
-                              onPressed: () => _showEditMaintenanceDialog(context, m, maintenanceProvider),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.check_circle_outline, color: Colors.green),
-                              tooltip: 'Marcar como completado ahora',
-                              onPressed: () => _markCompleted(context, m, maintenanceProvider),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: Colors.red),
-                              tooltip: 'Eliminar',
-                              onPressed: () => maintenanceProvider.deleteMaintenance(m.id),
-                            ),
-                          ],
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Text('Mantenimiento'),
+        ),
+        body: maintenanceProvider.isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : maintenances.isEmpty
+                ? const Center(child: Text('No hay mantenimientos registrados.'))
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: maintenances.length,
+                    itemBuilder: (context, index) {
+                      final m = maintenances[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: ListTile(
+                          leading: const CircleAvatar(
+                            backgroundColor: Color(0xFF039BE5),
+                            child: Icon(Icons.build, color: Colors.white),
+                          ),
+                          title: Text(m.description, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('Último: ${m.lastMaintenanceKm} km | Próximo: ${m.nextDueKm} km\nIntervalo: ${m.intervalKm} km'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                                tooltip: 'Editar',
+                                onPressed: () => _showEditMaintenanceDialog(context, m, maintenanceProvider),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+                                tooltip: 'Marcar como completado',
+                                onPressed: () => _markCompleted(context, m, maintenanceProvider),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                tooltip: 'Eliminar',
+                                onPressed: () => maintenanceProvider.deleteMaintenance(m.id),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddMaintenanceDialog(context, selectedVehicleId, maintenanceProvider),
-        child: const Icon(Icons.add),
+                      );
+                    },
+                  ),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () => _showAddMaintenanceDialog(context, selectedVehicleId, maintenanceProvider),
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }

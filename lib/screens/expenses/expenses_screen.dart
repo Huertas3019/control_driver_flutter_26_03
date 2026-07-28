@@ -9,6 +9,8 @@ import 'package:myapp/providers/expense_provider.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/models/vehicle_model.dart';
 
+import 'package:myapp/widgets/glass/glass_background.dart';
+
 class ExpensesScreen extends StatelessWidget {
   const ExpensesScreen({super.key});
 
@@ -19,29 +21,32 @@ class ExpensesScreen extends StatelessWidget {
     final selectedDate = expenseProvider.selectedDate;
     final monthName = DateFormat('MMMM yyyy', 'es').format(selectedDate);
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/');
-            }
-          },
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/');
+              }
+            },
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Movimientos y Gastos'),
+              Text(
+                monthName,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+              ),
+            ],
+          ),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Movimientos y Gastos'),
-            Text(
-              monthName,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
-            ),
-          ],
-        ),
-      ),
       body: expenseProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : expenses.isEmpty
@@ -191,8 +196,9 @@ class ExpensesScreen extends StatelessWidget {
         onPressed: () => _showExpenseDialog(context, expenseProvider),
         child: const Icon(Icons.add),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _showExpenseDialog(BuildContext context, ExpenseProvider provider, {Expense? expense}) {
     final formKey = GlobalKey<FormState>();

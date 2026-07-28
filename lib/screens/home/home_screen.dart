@@ -10,6 +10,8 @@ import 'package:intl/intl.dart';
 import 'package:myapp/providers/maintenance_provider.dart';
 import 'package:myapp/screens/home/reports_widgets.dart';
 
+import 'package:myapp/widgets/glass/glass_background.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,31 +38,35 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedVehicle = vehicleProvider.vehicles.first;
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Panel de Control'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refreshData,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildMaintenanceAlerts(context, vehicleProvider, incomeProvider, context.watch<ExpenseProvider>(), context.watch<MaintenanceProvider>()),
-              const SizedBox(height: 16),
-              _buildActiveWorkdayCard(incomeProvider),
-              const SizedBox(height: 16),
-              _buildVehicleSelector(vehicleProvider),
-              const SizedBox(height: 16),
-              _buildFuelPrompt(context, vehicleProvider, context.watch<ExpenseProvider>()),
-              const SizedBox(height: 24),
-              _buildFinancialOverview(),
-              const SizedBox(height: 24),
-              _buildAdvancedReportsCard(context),
-              const SizedBox(height: 24),
-              ReportsWidgets.buildReports(context, context.watch<ExpenseProvider>(), incomeProvider),
-            ],
+    return GlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text('Panel de Control'),
+          backgroundColor: Colors.transparent,
+        ),
+        body: RefreshIndicator(
+          onRefresh: _refreshData,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildMaintenanceAlerts(context, vehicleProvider, incomeProvider, context.watch<ExpenseProvider>(), context.watch<MaintenanceProvider>()),
+                const SizedBox(height: 16),
+                _buildActiveWorkdayCard(incomeProvider),
+                const SizedBox(height: 16),
+                _buildVehicleSelector(vehicleProvider),
+                const SizedBox(height: 16),
+                _buildFuelPrompt(context, vehicleProvider, context.watch<ExpenseProvider>()),
+                const SizedBox(height: 24),
+                _buildFinancialOverview(),
+                const SizedBox(height: 24),
+                _buildAdvancedReportsCard(context),
+                const SizedBox(height: 24),
+                ReportsWidgets.buildReports(context, context.watch<ExpenseProvider>(), incomeProvider),
+              ],
+            ),
           ),
         ),
       ),
@@ -441,7 +447,7 @@ class _HomeScreenState extends State<HomeScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF673AB7).withOpacity(0.3),
+              color: const Color(0xFF673AB7).withValues(alpha: 0.3),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -452,7 +458,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.insights, color: Colors.white, size: 32),
@@ -464,7 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const Text('Análisis Avanzado', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text('Descubre tus mejores días, semanas y meses para trabajar', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 13)),
+                  Text('Descubre tus mejores días, semanas y meses para trabajar', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
                 ],
               ),
             ),
