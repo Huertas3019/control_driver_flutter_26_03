@@ -6,6 +6,7 @@ import 'package:myapp/models/maintenance_model.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:myapp/widgets/glass/glass_background.dart';
+import 'package:myapp/widgets/glass/glass_card.dart';
 
 class MaintenanceScreen extends StatefulWidget {
   const MaintenanceScreen({super.key});
@@ -52,32 +53,66 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     itemCount: maintenances.length,
                     itemBuilder: (context, index) {
                       final m = maintenances[index];
-                      return Card(
+                      return GlassCard(
                         margin: const EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.zero,
                         child: ListTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: Color(0xFF039BE5),
-                            child: Icon(Icons.build, color: Colors.white),
+                          leading: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF039BE5).withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.build, color: Color(0xFF039BE5), size: 24),
                           ),
                           title: Text(m.description, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('Último: ${m.lastMaintenanceKm} km | Próximo: ${m.nextDueKm} km\nIntervalo: ${m.intervalKm} km'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, color: Colors.blue),
-                                tooltip: 'Editar',
-                                onPressed: () => _showEditMaintenanceDialog(context, m, maintenanceProvider),
+                              const SizedBox(height: 4),
+                              Text('Último: ${m.lastMaintenanceKm} km | Próximo: ${m.nextDueKm} km'),
+                              Text('Intervalo: ${m.intervalKm} km'),
+                            ],
+                          ),
+                          trailing: PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_vert, color: Colors.white70),
+                            onSelected: (value) {
+                              if (value == 'edit') {
+                                _showEditMaintenanceDialog(context, m, maintenanceProvider);
+                              } else if (value == 'complete') {
+                                _markCompleted(context, m, maintenanceProvider);
+                              } else if (value == 'delete') {
+                                maintenanceProvider.deleteMaintenance(m.id);
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: ListTile(
+                                  leading: Icon(Icons.edit_rounded, color: Color(0xFF0288D1)),
+                                  title: Text('Editar'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.check_circle_outline, color: Colors.green),
-                                tooltip: 'Marcar como completado',
-                                onPressed: () => _markCompleted(context, m, maintenanceProvider),
+                              const PopupMenuItem(
+                                value: 'complete',
+                                child: ListTile(
+                                  leading: Icon(Icons.check_circle_outline, color: Colors.green),
+                                  title: Text('Marcar completado'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                tooltip: 'Eliminar',
-                                onPressed: () => maintenanceProvider.deleteMaintenance(m.id),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: ListTile(
+                                  leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                                  title: const Text('Eliminar'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  onTap: () => Navigator.of(context).pop(),
+                                ),
                               ),
                             ],
                           ),

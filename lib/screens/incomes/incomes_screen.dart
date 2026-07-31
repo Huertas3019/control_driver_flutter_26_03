@@ -61,77 +61,104 @@ class IncomesScreen extends StatelessWidget {
                       padding: EdgeInsets.zero,
                       borderColor: isCompleted ? const Color(0xFF039BE5).withValues(alpha: 0.4) : Colors.amber.withValues(alpha: 0.4),
                       child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          leading: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isCompleted ? const Color(0xFF039BE5).withValues(alpha:0.15) : Colors.amber.withValues(alpha:0.15),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              isCompleted ? Icons.check_circle_rounded : Icons.timer_rounded,
-                              color: isCompleted ? const Color(0xFF039BE5) : Colors.amber,
-                              size: 24,
-                            ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        leading: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isCompleted ? const Color(0xFF039BE5).withValues(alpha: 0.15) : Colors.amber.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
                           ),
-                          title: Text(
-                            isCompleted 
-                              ? '${income.platform} - Bruto: \$${((income.subtotalEarning ?? 0) + (income.extraEarning ?? 0)).toStringAsFixed(2)}'
-                              : '${income.platform} - En curso',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 4),
-                               if (isCompleted) Text('Neto: \$${income.totalEarning.toStringAsFixed(2)}', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 4),
-                              Text('${income.date.day}/${income.date.month}/${income.date.year}${isCompleted ? ' | Kms: ${income.kilometersDriven} | Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}' : ' | Inició: ${income.initialOdometer}km'}', style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha:0.7), fontSize: 13)),
-                            ],
-                          ),
-                          trailing: PopupMenuButton<String>(
-                            icon: const Icon(Icons.more_vert, color: Colors.white70),
-                            onSelected: (value) {
-                              if (value == 'edit') {
-                                _showIncomeDialog(context, incomeProvider, income: income);
-                              } else if (value == 'delete') {
-                                _confirmDelete(context, incomeProvider, income);
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              if (!isCompleted)
-                                const PopupMenuItem(
-                                  value: 'edit',
-                                  child: ListTile(
-                                    leading: Icon(Icons.flag_rounded, color: Colors.amber),
-                                    title: Text('Finalizar Jornada'),
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              if (isCompleted)
-                                const PopupMenuItem(
-                                  value: 'edit',
-                                  child: ListTile(
-                                    leading: Icon(Icons.edit_rounded, color: Color(0xFF0288D1)),
-                                    title: Text('Editar'),
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: ListTile(
-                                  leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                                  title: const Text('Eliminar'),
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  onTap: () => Navigator.of(context).pop(),
-                                ),
-                              ),
-                            ],
+                          child: Icon(
+                            isCompleted ? Icons.check_circle_rounded : Icons.timer_rounded,
+                            color: isCompleted ? const Color(0xFF039BE5) : Colors.amber,
+                            size: 24,
                           ),
                         ),
+                        title: Text(income.platform, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 4),
+                            Text(
+                              '${income.date.day}/${income.date.month}/${income.date.year}',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            if (isCompleted) ...[
+                              Text(
+                                'Bruto: \$${((income.subtotalEarning ?? 0) + (income.extraEarning ?? 0)).toStringAsFixed(2)}',
+                                style: TextStyle(color: Colors.grey[300], fontSize: 14),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Neto: \$${income.totalEarning.toStringAsFixed(2)}',
+                                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 14),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Kms: ${income.kilometersDriven} | Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}',
+                                style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                              ),
+                            ] else ...[
+                              Text(
+                                'En curso',
+                                style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w600, fontSize: 14),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Odómetro inicial: ${income.initialOdometer} km',
+                                style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                              ),
+                            ],
+                          ],
+                        ),
+                        trailing: PopupMenuButton<String>(
+                          icon: const Icon(Icons.more_vert, color: Colors.white70),
+                          onSelected: (value) {
+                            if (value == 'edit') {
+                              _showIncomeDialog(context, incomeProvider, income: income);
+                            } else if (value == 'delete') {
+                              _confirmDelete(context, incomeProvider, income);
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            if (!isCompleted)
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: ListTile(
+                                  leading: Icon(Icons.flag_rounded, color: Colors.amber),
+                                  title: Text('Finalizar Jornada'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            if (isCompleted)
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: ListTile(
+                                  leading: Icon(Icons.edit_rounded, color: Color(0xFF0288D1)),
+                                  title: Text('Editar'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: ListTile(
+                                leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                                title: const Text('Eliminar'),
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                onTap: () => Navigator.of(context).pop(),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       );
                     },
                   ),
