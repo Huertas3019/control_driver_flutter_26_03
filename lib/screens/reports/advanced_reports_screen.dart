@@ -386,21 +386,19 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const Row(
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.directions_car, color: Colors.white, size: 24),
-                  SizedBox(width: 8),
-                  Text('Eficiencia de Distancia', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              Text(
-                '$totalKmsVal km recorridos',
-                style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
-              ),
+              Icon(Icons.directions_car, color: Colors.white, size: 24),
+              SizedBox(width: 8),
+              Text('Eficiencia de Distancia', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 32.0, top: 4.0),
+            child: Text(
+              '$totalKmsVal km recorridos',
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 20),
           Row(

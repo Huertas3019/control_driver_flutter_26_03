@@ -65,7 +65,11 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                             ),
                             child: const Icon(Icons.build, color: Color(0xFF039BE5), size: 24),
                           ),
-                          title: Text(m.description, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          title: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(m.description, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

@@ -74,7 +74,11 @@ class IncomesScreen extends StatelessWidget {
                             size: 24,
                           ),
                         ),
-                        title: Text(income.platform, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        title: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(income.platform, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -100,7 +104,12 @@ class IncomesScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Kms: ${income.kilometersDriven} | Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}',
+                                'Kms: ${income.kilometersDriven}',
+                                style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}',
                                 style: TextStyle(color: Colors.grey[500], fontSize: 13),
                               ),
                             ] else ...[

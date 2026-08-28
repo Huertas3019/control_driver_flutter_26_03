@@ -101,7 +101,11 @@ class ExpensesScreen extends StatelessWidget {
                                 size: 24,
                               ),
                             ),
-                            title: Text(expense.category, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            title: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(expense.category, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            ),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
