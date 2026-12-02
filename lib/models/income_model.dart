@@ -1,6 +1,6 @@
-
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_converters.dart';
 
 part 'income_model.freezed.dart';
 part 'income_model.g.dart';
@@ -11,6 +11,10 @@ abstract class Income with _$Income {
     String? id,
     required String vehicleId,
     required String userId,
+    @JsonKey(
+      fromJson: firestoreDateTimeFromJson,
+      toJson: firestoreDateTimeToJson,
+    )
     required DateTime date,
     required String platform,
     required int initialOdometer,

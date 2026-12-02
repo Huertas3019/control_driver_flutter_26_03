@@ -1,17 +1,11 @@
-
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_converters.dart';
 
 part 'expense_model.freezed.dart';
 part 'expense_model.g.dart';
 
-enum ExpenseType {
-  nafta,
-  mantenimiento,
-  seguro,
-  impuestos,
-  otros,
-}
+enum ExpenseType { nafta, mantenimiento, seguro, impuestos, otros }
 
 @freezed
 abstract class Expense with _$Expense {
@@ -19,6 +13,10 @@ abstract class Expense with _$Expense {
     String? id,
     required String vehicleId,
     required String userId,
+    @JsonKey(
+      fromJson: firestoreDateTimeFromJson,
+      toJson: firestoreDateTimeToJson,
+    )
     required DateTime date,
     required ExpenseType type,
     required double amount,
@@ -30,7 +28,8 @@ abstract class Expense with _$Expense {
     required String category,
   }) = _Expense;
 
-  factory Expense.fromJson(Map<String, dynamic> json) => _$ExpenseFromJson(json);
+  factory Expense.fromJson(Map<String, dynamic> json) =>
+      _$ExpenseFromJson(json);
 }
 
 extension ExpenseFirestore on Expense {

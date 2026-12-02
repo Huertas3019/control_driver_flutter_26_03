@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Income {
 
- String? get id; String get vehicleId; String get userId; DateTime get date; String get platform; int get initialOdometer; int? get finalOdometer; double? get subtotalEarning; double? get extraEarning; double get fuelCostForDay; int get kilometersDriven; double get totalEarning; bool get isCompleted;
+ String? get id; String get vehicleId; String get userId;@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) DateTime get date; String get platform; int get initialOdometer; int? get finalOdometer; double? get subtotalEarning; double? get extraEarning; double get fuelCostForDay; int get kilometersDriven; double get totalEarning; bool get isCompleted;
 /// Create a copy of Income
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +48,7 @@ abstract mixin class $IncomeCopyWith<$Res>  {
   factory $IncomeCopyWith(Income value, $Res Function(Income) _then) = _$IncomeCopyWithImpl;
 @useResult
 $Res call({
- String? id, String vehicleId, String userId, DateTime date, String platform, int initialOdometer, int? finalOdometer, double? subtotalEarning, double? extraEarning, double fuelCostForDay, int kilometersDriven, double totalEarning, bool isCompleted
+ String? id, String vehicleId, String userId,@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) DateTime date, String platform, int initialOdometer, int? finalOdometer, double? subtotalEarning, double? extraEarning, double fuelCostForDay, int kilometersDriven, double totalEarning, bool isCompleted
 });
 
 
@@ -165,7 +165,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId,  DateTime date,  String platform,  int initialOdometer,  int? finalOdometer,  double? subtotalEarning,  double? extraEarning,  double fuelCostForDay,  int kilometersDriven,  double totalEarning,  bool isCompleted)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson)  DateTime date,  String platform,  int initialOdometer,  int? finalOdometer,  double? subtotalEarning,  double? extraEarning,  double fuelCostForDay,  int kilometersDriven,  double totalEarning,  bool isCompleted)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Income() when $default != null:
 return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.platform,_that.initialOdometer,_that.finalOdometer,_that.subtotalEarning,_that.extraEarning,_that.fuelCostForDay,_that.kilometersDriven,_that.totalEarning,_that.isCompleted);case _:
@@ -186,7 +186,7 @@ return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.platform,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId,  DateTime date,  String platform,  int initialOdometer,  int? finalOdometer,  double? subtotalEarning,  double? extraEarning,  double fuelCostForDay,  int kilometersDriven,  double totalEarning,  bool isCompleted)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson)  DateTime date,  String platform,  int initialOdometer,  int? finalOdometer,  double? subtotalEarning,  double? extraEarning,  double fuelCostForDay,  int kilometersDriven,  double totalEarning,  bool isCompleted)  $default,) {final _that = this;
 switch (_that) {
 case _Income():
 return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.platform,_that.initialOdometer,_that.finalOdometer,_that.subtotalEarning,_that.extraEarning,_that.fuelCostForDay,_that.kilometersDriven,_that.totalEarning,_that.isCompleted);case _:
@@ -206,7 +206,7 @@ return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.platform,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String vehicleId,  String userId,  DateTime date,  String platform,  int initialOdometer,  int? finalOdometer,  double? subtotalEarning,  double? extraEarning,  double fuelCostForDay,  int kilometersDriven,  double totalEarning,  bool isCompleted)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String vehicleId,  String userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson)  DateTime date,  String platform,  int initialOdometer,  int? finalOdometer,  double? subtotalEarning,  double? extraEarning,  double fuelCostForDay,  int kilometersDriven,  double totalEarning,  bool isCompleted)?  $default,) {final _that = this;
 switch (_that) {
 case _Income() when $default != null:
 return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.platform,_that.initialOdometer,_that.finalOdometer,_that.subtotalEarning,_that.extraEarning,_that.fuelCostForDay,_that.kilometersDriven,_that.totalEarning,_that.isCompleted);case _:
@@ -221,13 +221,13 @@ return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.platform,
 @JsonSerializable()
 
 class _Income implements Income {
-  const _Income({this.id, required this.vehicleId, required this.userId, required this.date, required this.platform, required this.initialOdometer, this.finalOdometer, this.subtotalEarning, this.extraEarning = 0.0, this.fuelCostForDay = 0.0, this.kilometersDriven = 0, this.totalEarning = 0.0, this.isCompleted = false});
+  const _Income({this.id, required this.vehicleId, required this.userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) required this.date, required this.platform, required this.initialOdometer, this.finalOdometer, this.subtotalEarning, this.extraEarning = 0.0, this.fuelCostForDay = 0.0, this.kilometersDriven = 0, this.totalEarning = 0.0, this.isCompleted = false});
   factory _Income.fromJson(Map<String, dynamic> json) => _$IncomeFromJson(json);
 
 @override final  String? id;
 @override final  String vehicleId;
 @override final  String userId;
-@override final  DateTime date;
+@override@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) final  DateTime date;
 @override final  String platform;
 @override final  int initialOdometer;
 @override final  int? finalOdometer;
@@ -271,7 +271,7 @@ abstract mixin class _$IncomeCopyWith<$Res> implements $IncomeCopyWith<$Res> {
   factory _$IncomeCopyWith(_Income value, $Res Function(_Income) _then) = __$IncomeCopyWithImpl;
 @override @useResult
 $Res call({
- String? id, String vehicleId, String userId, DateTime date, String platform, int initialOdometer, int? finalOdometer, double? subtotalEarning, double? extraEarning, double fuelCostForDay, int kilometersDriven, double totalEarning, bool isCompleted
+ String? id, String vehicleId, String userId,@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) DateTime date, String platform, int initialOdometer, int? finalOdometer, double? subtotalEarning, double? extraEarning, double fuelCostForDay, int kilometersDriven, double totalEarning, bool isCompleted
 });
 
 

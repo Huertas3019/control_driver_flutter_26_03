@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -19,45 +18,70 @@ class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
   static final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
+  static const authLoadingLocation = '/auth-loading';
+  static const loginLocation = '/login';
+  static const registerLocation = '/register';
+  static const homeLocation = '/';
+  static const vehiclesLocation = '/vehicles';
+
+  static const _publicLocations = {loginLocation, registerLocation};
+
+  static String? redirectForAuth({
+    required bool isInitialized,
+    required bool isAuthenticated,
+    required String location,
+  }) {
+    if (!isInitialized) {
+      return location == authLoadingLocation ? null : authLoadingLocation;
+    }
+
+    if (!isAuthenticated && !_publicLocations.contains(location)) {
+      return loginLocation;
+    }
+
+    if (isAuthenticated &&
+        (_publicLocations.contains(location) ||
+            location == authLoadingLocation)) {
+      return homeLocation;
+    }
+
+    return null;
+  }
+
   static GoRouter getRouter(BuildContext context) {
     final authService = Provider.of<AuthService>(context, listen: false);
 
     return GoRouter(
       navigatorKey: _rootNavigatorKey,
-      initialLocation: '/' ,
+      initialLocation: authLoadingLocation,
       refreshListenable: authService,
-      redirect: (BuildContext context, GoRouterState state) async {
-        final bool loggedIn = authService.user != null;
-        final bool isLoggingIn = state.matchedLocation == '/login' || state.matchedLocation == '/register';
-
-        if (!loggedIn) {
-          return isLoggingIn ? null : '/login';
-        }
-
-        // If logged in and trying to go to login/register, redirect to home
-        if (isLoggingIn) {
-          return '/';
-        }
-
-        return null; // No redirect needed
-      },
+      redirect: (context, state) => redirectForAuth(
+        isInitialized: authService.isInitialized,
+        isAuthenticated: authService.user != null,
+        location: state.matchedLocation,
+      ),
       routes: [
         GoRoute(
-          path: '/login',
+          path: authLoadingLocation,
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
+        ),
+        GoRoute(
+          path: loginLocation,
           builder: (context, state) => const LoginScreen(),
         ),
         GoRoute(
-          path: '/register',
+          path: registerLocation,
           builder: (context, state) => const RegisterScreen(),
         ),
         GoRoute(
           path: '/add-vehicle',
-          builder: (context, state) => const VehicleManagementScreen(),
-        ), 
+          redirect: (context, state) => vehiclesLocation,
+        ),
         GoRoute(
-          path: '/vehicles',
+          path: vehiclesLocation,
           builder: (context, state) => const VehicleManagementScreen(),
-        ),  
+        ),
         GoRoute(
           path: '/platforms',
           builder: (context, state) => const PlatformManagementScreen(),
@@ -73,34 +97,29 @@ class AppRouter {
           },
           routes: [
             GoRoute(
-              path: '/' ,
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: HomeScreen(),
-              ),
+              path: '/',
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: HomeScreen()),
             ),
             GoRoute(
               path: '/incomes',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: IncomesScreen(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: IncomesScreen()),
             ),
             GoRoute(
               path: '/expenses',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: ExpensesScreen(),
-              ),
-            ),            
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: ExpensesScreen()),
+            ),
             GoRoute(
               path: '/maintenance',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: MaintenanceScreen(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: MaintenanceScreen()),
             ),
             GoRoute(
               path: '/settings',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: SettingsScreen(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: SettingsScreen()),
             ),
           ],
         ),

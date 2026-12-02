@@ -31,42 +31,80 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   List<Income> _getFilteredIncomes(List<Income> incomes) {
     final now = DateTime.now();
     if (_selectedTimeframe == 1) {
-      // Últimos 30 días
-      final thirtyDaysAgo = now.subtract(const Duration(days: 30));
-      return incomes.where((i) => i.date.isAfter(thirtyDaysAgo)).toList();
+      final today = DateTime(now.year, now.month, now.day);
+      final startDate = today.subtract(const Duration(days: 29));
+      final endDate = today.add(const Duration(days: 1));
+      return incomes
+          .where(
+            (income) =>
+                !income.date.isBefore(startDate) &&
+                income.date.isBefore(endDate),
+          )
+          .toList();
     } else if (_selectedTimeframe == 2) {
-      // Año actual
-      return incomes.where((i) => i.date.year == now.year).toList();
+      return incomes
+          .where(
+            (income) =>
+                income.date.year == now.year && !income.date.isAfter(now),
+          )
+          .toList();
     }
-    return incomes; // Histórico
+    return incomes;
   }
 
   List<Expense> _getFilteredExpenses(List<Expense> expenses) {
     final now = DateTime.now();
     if (_selectedTimeframe == 1) {
-      // Últimos 30 días
-      final thirtyDaysAgo = now.subtract(const Duration(days: 30));
-      return expenses.where((e) => e.date.isAfter(thirtyDaysAgo)).toList();
+      final today = DateTime(now.year, now.month, now.day);
+      final startDate = today.subtract(const Duration(days: 29));
+      final endDate = today.add(const Duration(days: 1));
+      return expenses
+          .where(
+            (expense) =>
+                !expense.date.isBefore(startDate) &&
+                expense.date.isBefore(endDate),
+          )
+          .toList();
     } else if (_selectedTimeframe == 2) {
-      // Año actual
-      return expenses.where((e) => e.date.year == now.year).toList();
+      return expenses
+          .where(
+            (expense) =>
+                expense.date.year == now.year && !expense.date.isAfter(now),
+          )
+          .toList();
     }
-    return expenses; // Histórico
+    return expenses;
   }
 
-  List<ChartDataPoint> _getChartData(List<Income> filteredIncomes, List<Expense> filteredExpenses) {
+  List<ChartDataPoint> _getChartData(
+    List<Income> filteredIncomes,
+    List<Expense> filteredExpenses,
+  ) {
     Map<DateTime, double> dailyNet = {};
 
     for (var income in filteredIncomes) {
       if (!income.isCompleted) continue;
-      final dateOnly = DateTime(income.date.year, income.date.month, income.date.day);
-      double amount = (income.subtotalEarning ?? 0.0) + (income.extraEarning ?? 0.0);
+      final dateOnly = DateTime(
+        income.date.year,
+        income.date.month,
+        income.date.day,
+      );
+      double amount =
+          (income.subtotalEarning ?? 0.0) + (income.extraEarning ?? 0.0);
       dailyNet.update(dateOnly, (val) => val + amount, ifAbsent: () => amount);
     }
 
     for (var expense in filteredExpenses) {
-      final dateOnly = DateTime(expense.date.year, expense.date.month, expense.date.day);
-      dailyNet.update(dateOnly, (val) => val - expense.amount, ifAbsent: () => -expense.amount);
+      final dateOnly = DateTime(
+        expense.date.year,
+        expense.date.month,
+        expense.date.day,
+      );
+      dailyNet.update(
+        dateOnly,
+        (val) => val - expense.amount,
+        ifAbsent: () => -expense.amount,
+      );
     }
 
     if (dailyNet.isEmpty) return [];
@@ -75,14 +113,18 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     List<DateTime> sortedKeys = dailyNet.keys.toList()..sort();
 
     // If we have a lot of days or we select Year/Historic, group by Month
-    if (_selectedTimeframe == 0 || _selectedTimeframe == 2 || sortedKeys.length > 31) {
+    if (_selectedTimeframe == 0 ||
+        _selectedTimeframe == 2 ||
+        sortedKeys.length > 31) {
       Map<DateTime, double> monthlyNet = {};
       dailyNet.forEach((date, net) {
         final monthOnly = DateTime(date.year, date.month, 1);
         monthlyNet.update(monthOnly, (val) => val + net, ifAbsent: () => net);
       });
       List<DateTime> sortedMonths = monthlyNet.keys.toList()..sort();
-      return sortedMonths.map((m) => ChartDataPoint(m, monthlyNet[m]!)).toList();
+      return sortedMonths
+          .map((m) => ChartDataPoint(m, monthlyNet[m]!))
+          .toList();
     }
 
     return sortedKeys.map((d) => ChartDataPoint(d, dailyNet[d]!)).toList();
@@ -112,11 +154,19 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
             children: [
               _buildTimeframeSelector(),
               const SizedBox(height: 24),
-              _buildInsightsSection(context, filteredIncomes),
+              _buildInsightsSection(context, filteredIncomes, filteredExpenses),
               const SizedBox(height: 24),
-              _buildNetEarningsChart(context, filteredIncomes, filteredExpenses),
+              _buildNetEarningsChart(
+                context,
+                filteredIncomes,
+                filteredExpenses,
+              ),
               const SizedBox(height: 24),
-              _buildMileageEfficiency(context, filteredIncomes, filteredExpenses),
+              _buildMileageEfficiency(
+                context,
+                filteredIncomes,
+                filteredExpenses,
+              ),
             ],
           ),
         ),
@@ -127,7 +177,9 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   Widget _buildTimeframeSelector() {
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
+        color: Theme.of(
+          context,
+        ).colorScheme.primaryContainer.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -155,25 +207,33 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
       },
       selectedColor: Theme.of(context).colorScheme.primary,
       labelStyle: TextStyle(
-        color: isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface,
+        color: isSelected
+            ? Colors.white
+            : Theme.of(context).colorScheme.onSurface,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
     );
   }
 
-  Widget _buildInsightsSection(BuildContext context, List<Income> incomes) {
+  Widget _buildInsightsSection(
+    BuildContext context,
+    List<Income> incomes,
+    List<Expense> expenses,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Recomendaciones e Insights',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         _buildInsightCard(
           context,
           title: 'Mejores Días',
-          description: AnalyticsEngine.getBestDaysText(incomes),
+          description: AnalyticsEngine.getBestDaysText(incomes, expenses),
           icon: Icons.calendar_today,
           color: Colors.blueAccent,
         ),
@@ -181,7 +241,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
         _buildInsightCard(
           context,
           title: 'Mejores Semanas',
-          description: AnalyticsEngine.getBestWeeksText(incomes),
+          description: AnalyticsEngine.getBestWeeksText(incomes, expenses),
           icon: Icons.date_range,
           color: Colors.purpleAccent,
         ),
@@ -189,7 +249,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
         _buildInsightCard(
           context,
           title: 'Mejores Meses',
-          description: AnalyticsEngine.getBestMonthsText(incomes),
+          description: AnalyticsEngine.getBestMonthsText(incomes, expenses),
           icon: Icons.auto_graph,
           color: Colors.green,
         ),
@@ -197,7 +257,13 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     );
   }
 
-  Widget _buildInsightCard(BuildContext context, {required String title, required String description, required IconData icon, required Color color}) {
+  Widget _buildInsightCard(
+    BuildContext context, {
+    required String title,
+    required String description,
+    required IconData icon,
+    required Color color,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -221,11 +287,20 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: color,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   description,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(height: 1.4),
                 ),
               ],
             ),
@@ -235,7 +310,11 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     );
   }
 
-  Widget _buildNetEarningsChart(BuildContext context, List<Income> filteredIncomes, List<Expense> filteredExpenses) {
+  Widget _buildNetEarningsChart(
+    BuildContext context,
+    List<Income> filteredIncomes,
+    List<Expense> filteredExpenses,
+  ) {
     final points = _getChartData(filteredIncomes, filteredExpenses);
 
     if (points.length < 2) {
@@ -251,7 +330,10 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
             SizedBox(height: 16),
             Text(
               'Datos insuficientes para el gráfico',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 8),
             Text(
@@ -264,7 +346,10 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
       );
     }
 
-    final spots = List<FlSpot>.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].netAmount));
+    final spots = List<FlSpot>.generate(
+      points.length,
+      (i) => FlSpot(i.toDouble(), points[i].netAmount),
+    );
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -282,7 +367,14 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Evolución de Ganancias Netas', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'Evolución de Ganancias Netas',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 24),
           SizedBox(
             height: 220,
@@ -296,7 +388,13 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
                       getTitlesWidget: (value, meta) {
                         return SideTitleWidget(
                           meta: meta,
-                          child: Text('\$${value.toStringAsFixed(0)}', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                          child: Text(
+                            '\$${value.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10,
+                            ),
+                          ),
                         );
                       },
                       reservedSize: 45,
@@ -312,15 +410,24 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
                           String formatted;
                           if (_selectedTimeframe == 1) {
                             formatted = DateFormat('dd/MM').format(date);
+                          } else if (_selectedTimeframe == 0) {
+                            formatted = DateFormat('MMM yy', 'es').format(date);
                           } else {
                             formatted = DateFormat('MMM', 'es').format(date);
                           }
                           int interval = (points.length / 5).ceil();
                           if (interval <= 0) interval = 1;
-                          if (index % interval == 0 || index == points.length - 1) {
+                          if (index % interval == 0 ||
+                              index == points.length - 1) {
                             return SideTitleWidget(
                               meta: meta,
-                              child: Text(formatted, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                              child: Text(
+                                formatted,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                ),
+                              ),
                             );
                           }
                         }
@@ -329,8 +436,12 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
                       reservedSize: 22,
                     ),
                   ),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 lineBarsData: [
@@ -351,19 +462,36 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text('Este gráfico muestra tus ingresos reales menos tus gastos en el tiempo seleccionado.', style: TextStyle(color: Colors.white54, fontSize: 11), textAlign: TextAlign.center),
+          const Text(
+            'Este gráfico muestra tus ingresos reales menos tus gastos en el tiempo seleccionado.',
+            style: TextStyle(color: Colors.white54, fontSize: 11),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMileageEfficiency(BuildContext context, List<Income> filteredIncomes, List<Expense> filteredExpenses) {
-    final totalIncomesVal = filteredIncomes.fold<double>(0, (sum, i) => sum + (i.subtotalEarning ?? 0.0) + (i.extraEarning ?? 0.0));
-    final totalExpensesVal = filteredExpenses.fold<double>(0, (sum, e) => sum + e.amount);
-    final totalKmsVal = filteredIncomes.fold<int>(0, (sum, i) => sum + i.kilometersDriven);
+  Widget _buildMileageEfficiency(
+    BuildContext context,
+    List<Income> filteredIncomes,
+    List<Expense> filteredExpenses,
+  ) {
+    final totalIncomesVal = AnalyticsEngine.completedGrossIncome(
+      filteredIncomes,
+    );
+    final totalExpensesVal = filteredExpenses.fold<double>(
+      0,
+      (sum, e) => sum + e.amount,
+    );
+    final totalKmsVal = filteredIncomes
+        .where((income) => income.isCompleted)
+        .fold<int>(0, (sum, income) => sum + income.kilometersDriven);
 
     final earningsPerKm = totalKmsVal > 0 ? totalIncomesVal / totalKmsVal : 0.0;
-    final expensesPerKm = totalKmsVal > 0 ? totalExpensesVal / totalKmsVal : 0.0;
+    final expensesPerKm = totalKmsVal > 0
+        ? totalExpensesVal / totalKmsVal
+        : 0.0;
     final netProfitPerKm = earningsPerKm - expensesPerKm;
 
     return Container(
@@ -390,23 +518,46 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
             children: [
               Icon(Icons.directions_car, color: Colors.white, size: 24),
               SizedBox(width: 8),
-              Text('Eficiencia de Distancia', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(
+                'Eficiencia de Distancia',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(left: 32.0, top: 4.0),
             child: Text(
               '$totalKmsVal km recorridos',
-              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildEfficiencyStat('Ganado por KM', '\$${earningsPerKm.toStringAsFixed(2)}', Colors.greenAccent),
-              _buildEfficiencyStat('Gasto por KM', '\$${expensesPerKm.toStringAsFixed(2)}', Colors.orangeAccent),
-              _buildEfficiencyStat('Ganancia Neta/KM', '\$${netProfitPerKm.toStringAsFixed(2)}', Colors.lightBlueAccent),
+              _buildEfficiencyStat(
+                'Ganado por KM',
+                '\$${earningsPerKm.toStringAsFixed(2)}',
+                Colors.greenAccent,
+              ),
+              _buildEfficiencyStat(
+                'Gasto por KM',
+                '\$${expensesPerKm.toStringAsFixed(2)}',
+                Colors.orangeAccent,
+              ),
+              _buildEfficiencyStat(
+                'Ganancia Neta/KM',
+                '\$${netProfitPerKm.toStringAsFixed(2)}',
+                Colors.lightBlueAccent,
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -425,9 +576,19 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   Widget _buildEfficiencyStat(String label, String value, Color color) {
     return Column(
       children: [
-        Text(value, style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
       ],
     );
   }

@@ -2,11 +2,12 @@
 # see: https://firebase.google.com/docs/studio/customize-workspace
 { pkgs, ... }: {
   # Which nixpkgs channel to use.
-  channel = "stable-24.05"; # or "unstable"
+  channel = "stable-26.11";
   # Use https://search.nixos.org/packages to find packages
   packages = [
     pkgs.jdk21
     pkgs.unzip
+    pkgs.flutterPackages.v3_50 # Flutter 3.50.1 / Dart 3.14.0
   ];
   # Sets environment variables in the workspace
   env = {};

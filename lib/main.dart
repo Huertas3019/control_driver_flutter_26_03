@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
@@ -28,19 +27,35 @@ void main() async {
         ChangeNotifierProvider(create: (context) => AuthService()),
         ChangeNotifierProxyProvider<AuthService, VehicleProvider>(
           create: (_) => VehicleProvider(null),
-          update: (_, auth, previous) => VehicleProvider(auth.user?.uid),
+          update: (_, auth, previous) {
+            final provider = previous ?? VehicleProvider(null);
+            provider.setUserId(auth.user?.uid);
+            return provider;
+          },
         ),
         ChangeNotifierProxyProvider<AuthService, ExpenseProvider>(
           create: (_) => ExpenseProvider(null),
-          update: (_, auth, previous) => ExpenseProvider(auth.user?.uid),
+          update: (_, auth, previous) {
+            final provider = previous ?? ExpenseProvider(null);
+            provider.setUserId(auth.user?.uid);
+            return provider;
+          },
         ),
         ChangeNotifierProxyProvider<AuthService, IncomeProvider>(
           create: (_) => IncomeProvider(null),
-          update: (_, auth, previous) => IncomeProvider(auth.user?.uid),
+          update: (_, auth, previous) {
+            final provider = previous ?? IncomeProvider(null);
+            provider.setUserId(auth.user?.uid);
+            return provider;
+          },
         ),
-         ChangeNotifierProxyProvider<AuthService, PlatformProvider>(
+        ChangeNotifierProxyProvider<AuthService, PlatformProvider>(
           create: (_) => PlatformProvider(null),
-          update: (_, auth, previous) => PlatformProvider(auth.user?.uid),
+          update: (_, auth, previous) {
+            final provider = previous ?? PlatformProvider(null);
+            provider.setUserId(auth.user?.uid);
+            return provider;
+          },
         ),
         ChangeNotifierProxyProvider<AuthService, MaintenanceProvider>(
           create: (_) => MaintenanceProvider(null),
@@ -68,10 +83,15 @@ class MyApp extends StatelessWidget {
     const Color deepOceanBlue = Color(0xFF01579B);
     const Color cerulean = Color(0xFF039BE5);
     const Color darkBackground = Color(0xFF0A192F); // Deep dark blue background
-    const Color cardBackground = Color(0xFF112240); // Slightly lighter for cards
+    const Color cardBackground = Color(
+      0xFF112240,
+    ); // Slightly lighter for cards
 
     final TextTheme appTextTheme = TextTheme(
-      displayLarge: GoogleFonts.inter(fontSize: 57, fontWeight: FontWeight.bold),
+      displayLarge: GoogleFonts.inter(
+        fontSize: 57,
+        fontWeight: FontWeight.bold,
+      ),
       titleLarge: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w600),
       bodyLarge: GoogleFonts.inter(fontSize: 16),
       bodyMedium: GoogleFonts.inter(fontSize: 14),
@@ -104,22 +124,26 @@ class MyApp extends StatelessWidget {
       cardTheme: CardThemeData(
         color: Colors.white,
         elevation: 2,
-        shadowColor: Colors.black.withValues(alpha:0.05),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shadowColor: Colors.black.withValues(alpha: 0.05),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 18,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.withValues(alpha:0.2), width: 1),
+          borderSide: BorderSide(
+            color: Colors.grey.withValues(alpha: 0.2),
+            width: 1,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -133,17 +157,29 @@ class MyApp extends StatelessWidget {
           foregroundColor: Colors.white,
           backgroundColor: primaryBlue,
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.inter(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
         elevation: 8,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        titleTextStyle: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-        contentTextStyle: GoogleFonts.inter(fontSize: 16, color: const Color(0xFF334155)),
+        titleTextStyle: GoogleFonts.inter(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF0F172A),
+        ),
+        contentTextStyle: GoogleFonts.inter(
+          fontSize: 16,
+          color: const Color(0xFF334155),
+        ),
         actionsPadding: const EdgeInsets.all(16),
       ),
     );
@@ -159,7 +195,10 @@ class MyApp extends StatelessWidget {
         tertiary: deepOceanBlue,
       ),
       scaffoldBackgroundColor: darkBackground,
-      textTheme: appTextTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
+      textTheme: appTextTheme.apply(
+        bodyColor: Colors.white,
+        displayColor: Colors.white,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
@@ -177,27 +216,42 @@ class MyApp extends StatelessWidget {
         shadowColor: lightAzure.withValues(alpha: 0.15),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: lightAzure.withValues(alpha: 0.2), width: 1.2),
+          side: BorderSide(
+            color: lightAzure.withValues(alpha: 0.2),
+            width: 1.2,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: cardBackground.withValues(alpha: 0.7),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 18,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: lightAzure.withValues(alpha: 0.25), width: 1.2),
+          borderSide: BorderSide(
+            color: lightAzure.withValues(alpha: 0.25),
+            width: 1.2,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: cerulean, width: 2),
         ),
-        labelStyle: TextStyle(color: lightAzure.withValues(alpha: 0.8), fontSize: 14),
-        hintStyle: TextStyle(color: lightAzure.withValues(alpha: 0.45), fontSize: 14),
+        labelStyle: TextStyle(
+          color: lightAzure.withValues(alpha: 0.8),
+          fontSize: 14,
+        ),
+        hintStyle: TextStyle(
+          color: lightAzure.withValues(alpha: 0.45),
+          fontSize: 14,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -205,9 +259,14 @@ class MyApp extends StatelessWidget {
           backgroundColor: cerulean,
           elevation: 8,
           shadowColor: cerulean.withValues(alpha: 0.6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.inter(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -222,10 +281,20 @@ class MyApp extends StatelessWidget {
         shadowColor: cerulean.withValues(alpha: 0.3),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: lightAzure.withValues(alpha: 0.3), width: 1.5),
+          side: BorderSide(
+            color: lightAzure.withValues(alpha: 0.3),
+            width: 1.5,
+          ),
         ),
-        titleTextStyle: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
-        contentTextStyle: GoogleFonts.inter(fontSize: 16, color: Colors.white70),
+        titleTextStyle: GoogleFonts.inter(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+        contentTextStyle: GoogleFonts.inter(
+          fontSize: 16,
+          color: Colors.white70,
+        ),
         actionsPadding: const EdgeInsets.all(16),
       ),
     );
@@ -242,9 +311,7 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('es', ''),
-      ],
+      supportedLocales: const [Locale('es', '')],
     );
   }
 }

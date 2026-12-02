@@ -42,47 +42,83 @@ class VehicleManagementScreen extends StatelessWidget {
         body: vehicleProvider.isLoading
             ? const Center(child: CircularProgressIndicator())
             : vehicles.isEmpty
-                ? const Center(child: Text('No tienes vehículos registrados.'))
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: vehicles.length,
-                    itemBuilder: (context, index) {
-                      final vehicle = vehicles[index];
-                      return GlassCard(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: EdgeInsets.zero,
-                        child: ListTile(
-                          title: Text('${vehicle.brand} ${vehicle.model}',
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('Patente: ${vehicle.plate}'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit, color: Color(0xFF81D4FA)),
-                                onPressed: () => _showVehicleDialog(context, vehicleProvider, vehicle: vehicle),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.redAccent),
-                                onPressed: () => vehicleProvider.deleteVehicle(vehicle.id!),
-                              ),
-                            ],
+            ? const Center(child: Text('No tienes vehículos registrados.'))
+            : ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: vehicles.length,
+                itemBuilder: (context, index) {
+                  final vehicle = vehicles[index];
+                  return GlassCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: EdgeInsets.zero,
+                    child: ListTile(
+                      title: Text(
+                        '${vehicle.brand} ${vehicle.model}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text('Patente: ${vehicle.plate}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(
+                              Icons.edit,
+                              color: Color(0xFF81D4FA),
+                            ),
+                            onPressed: () => _showVehicleDialog(
+                              context,
+                              vehicleProvider,
+                              vehicle: vehicle,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete,
+                              color: Colors.redAccent,
+                            ),
+                            onPressed: () async {
+                              try {
+                                await vehicleProvider.deleteVehicle(vehicle);
+                              } catch (error) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      error is ArgumentError
+                                          ? 'No se puede eliminar el vehículo porque no tiene un ID válido.'
+                                          : 'No fue posible eliminar el vehículo. Intenta nuevamente.',
+                                    ),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }
 
-  void _showVehicleDialog(BuildContext context, VehicleProvider provider, {Vehicle? vehicle}) {
+  void _showVehicleDialog(
+    BuildContext context,
+    VehicleProvider provider, {
+    Vehicle? vehicle,
+  }) {
     final formKey = GlobalKey<FormState>();
     final brandController = TextEditingController(text: vehicle?.brand);
     final modelController = TextEditingController(text: vehicle?.model);
-    final yearController = TextEditingController(text: vehicle?.year.toString());
+    final yearController = TextEditingController(
+      text: vehicle?.year.toString(),
+    );
     final plateController = TextEditingController(text: vehicle?.plate);
-    final fuelEfficiencyController = TextEditingController(text: vehicle?.fuelEfficiency.toString());
+    final fuelEfficiencyController = TextEditingController(
+      text: vehicle?.fuelEfficiency.toString(),
+    );
 
     showDialog(
       context: context,
@@ -97,47 +133,70 @@ class VehicleManagementScreen extends StatelessWidget {
                 TextFormField(
                   controller: brandController,
                   decoration: const InputDecoration(labelText: 'Marca'),
-                  validator: (value) => (value == null || value.isEmpty) ? 'Campo requerido' : null,
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Campo requerido'
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: modelController,
                   decoration: const InputDecoration(labelText: 'Modelo'),
-                  validator: (value) => (value == null || value.isEmpty) ? 'Campo requerido' : null,
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Campo requerido'
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: yearController,
                   decoration: const InputDecoration(labelText: 'Año'),
                   keyboardType: TextInputType.number,
-                  validator: (value) => (value == null || int.tryParse(value) == null) ? 'Año inválido' : null,
+                  validator: (value) =>
+                      (value == null || int.tryParse(value) == null)
+                      ? 'Año inválido'
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: plateController,
                   decoration: const InputDecoration(labelText: 'Patente'),
-                  validator: (value) => (value == null || value.isEmpty) ? 'Campo requerido' : null,
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Campo requerido'
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: fuelEfficiencyController,
-                  decoration: const InputDecoration(labelText: 'Rendimiento (km/L)'),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (value) => (value == null || double.tryParse(value) == null) ? 'Rendimiento inválido' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Rendimiento (km/L)',
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) =>
+                      (value == null || double.tryParse(value) == null)
+                      ? 'Rendimiento inválido'
+                      : null,
                 ),
               ],
             ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (formKey.currentState!.validate()) {
                 final currentUserId = provider.userId;
                 if (currentUserId == null) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Error: Usuario no identificado. No se puede guardar.')),
+                    const SnackBar(
+                      content: Text(
+                        'Error: Usuario no identificado. No se puede guardar.',
+                      ),
+                    ),
                   );
                   return;
                 }
@@ -160,20 +219,27 @@ class VehicleManagementScreen extends StatelessWidget {
                   operation = provider.updateVehicle(newVehicle);
                 }
 
-                operation.then((_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Vehículo guardado correctamente')),
-                    );
-                    Navigator.of(context).pop();
-                  }
-                }).catchError((error) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error al guardar: $error'), backgroundColor: Colors.red),
-                    );
-                  }
-                });
+                operation
+                    .then((_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Vehículo guardado correctamente'),
+                          ),
+                        );
+                        Navigator.of(context).pop();
+                      }
+                    })
+                    .catchError((error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Error al guardar: $error'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    });
               }
             },
             child: const Text('Guardar'),

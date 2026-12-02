@@ -35,14 +35,107 @@ La aplicación sigue una arquitectura limpia y en capas para la separación de i
   - Navegación gestionada por `go_router`.
   - Ruta inicial (`/`) que dirige a `AuthGate`.
   - Ruta de inicio (`/home`) para usuarios autenticados.
+- **Perfil y bienvenida:**
+  - Saludo personalizado en el panel de inicio usando el nombre o correo disponible en Firebase Authentication.
+  - Tarjeta de perfil en Ajustes con datos de cuenta, vehículos y plataformas registrados.
 
 ## Plan y Pasos para el Cambio Actual
 
-**Objetivo:** Sincronizar el repositorio local con las últimas actualizaciones de GitHub y preparar la aplicación para una nueva ejecución.
+**Objetivo:** Personalizar el panel de inicio y facilitar la consulta del perfil y los registros del usuario sin modificar datos de Firebase/Firestore.
 
 **Pasos:**
 
-1.  **Extraer actualizaciones de GitHub:** Se ejecutó `git pull origin main` para obtener los últimos cambios del repositorio remoto.
-2.  **Actualizar dependencias:** Se ejecutó `flutter pub get` para resolver y descargar cualquier nueva dependencia o actualización de paquetes.
-3.  **Generar archivos de código:** Se ejecutó `dart run build_runner build --delete-conflicting-outputs` para generar archivos de código necesarios (por ejemplo, para `freezed` o `json_serializable`).
-4.  **Iniciar la aplicación:** Se intentó ejecutar la aplicación con `flutter run -d web-server`. (Nota: El proceso se inició pero no se pudo detener directamente a través de comandos del IDE).
+1.  Mostrar un saludo en Inicio con el nombre o, si no está disponible, el correo del usuario.
+2.  Añadir a Ajustes una tarjeta con datos disponibles de Firebase Authentication, vehículos y plataformas.
+3.  Mantener estados comprensibles para datos opcionales o listas vacías.
+4.  Ejecutar formato, pruebas y análisis con el SDK Flutter configurado en `/home/codespace/flutter-sdk`.
+
+## Punto 1 de Revision del Proyecto
+
+**Estado:** Completado
+
+- Se sustituyó el test plantilla por pruebas enfocadas en el tema, filtros de ingresos y gastos, jornadas duplicadas y proveedores sin usuario Firebase.
+- Los proveedores de ingresos y gastos aceptan datos iniciales y un servicio opcional para facilitar pruebas sin conexión con Firebase.
+- La creación de Firestore ahora ocurre de forma diferida y no bloquea escenarios de prueba o usuarios sin sesión.
+
+## Punto 2 de Revision del Proyecto
+
+**Estado:** Completado
+
+- Los proveedores de ingresos y gastos mantienen `errorMessage` y normalizan errores de permisos, red y operaciones inesperadas.
+- Las pantallas muestran un banner recuperable con acción de reintento.
+- Las operaciones de agregar, actualizar y eliminar muestran errores mediante `SnackBar` y ya no presentan éxito prematuro.
+
+## Punto 3 de Revision del Proyecto
+
+**Estado:** Completado
+
+- Los proveedores de vehículos, ingresos, gastos y plataformas ahora se reutilizan con `ChangeNotifierProxyProvider` en lugar de recrearse en cada cambio de autenticación.
+- Cada proveedor admite `setUserId(String?)`, cancela la suscripción anterior y borra sus datos y estado de carga/error al cambiar de usuario o cerrar sesión.
+- Los eventos tardíos de la sesión previa se ignoran para evitar que repongan datos obsoletos.
+- `FirestoreService` inicializa Firebase de forma diferida, permitiendo probar el ciclo de vida de los proveedores con un servicio simulado.
+
+## Punto 4 de Revision del Proyecto
+
+**Estado:** Completado
+
+- Las altas de vehículos, ingresos y gastos generan un ID cuando el modelo no trae uno y persisten ese mismo ID en el documento.
+- Las actualizaciones y eliminaciones validan el ID antes de invocar Firestore y fallan explícitamente con `ArgumentError` si falta.
+- Las pantallas de eliminación pasan el modelo al proveedor y muestran mensajes cuando no se puede completar la operación.
+- Se añadieron pruebas para IDs generados y para operaciones bloqueadas cuando el documento no tiene un ID válido.
+
+## Punto 5 de Revision del Proyecto
+
+**Estado:** Pospuesto para el final
+
+- El cambio requiere modificar `firestore.rules`, probar la matriz de permisos y publicar las reglas en el proyecto Firebase. No desplegar sin revisar y confirmar el proyecto destino.
+
+## Punto 6 de Revision del Proyecto
+
+**Estado:** Completado
+
+- `AuthService` inicia en estado de carga y marca la autenticación como inicializada al recibir el primer evento de Firebase Auth.
+- El servicio cancela su suscripción de autenticación al destruirse.
+- Los errores comunes de autenticación se convierten en mensajes en español, sin exponer mensajes técnicos de Firebase.
+- El router muestra una pantalla de carga mientras se resuelve la sesión inicial y después dirige a la ruta correspondiente.
+
+## Punto 7 de Revision del Proyecto
+
+**Estado:** Completado
+
+- Los modelos de ingresos y gastos convierten explícitamente `DateTime` a `Timestamp` al guardar en Firestore y leen tanto `Timestamp` como fechas ISO-8601 existentes.
+- `MaintenanceProvider` realiza lecturas y escrituras mediante `FirestoreService` en lugar de acceder directamente a `FirebaseFirestore`.
+- Se añadieron pruebas de ida y vuelta para las fechas y de acceso a mantenimientos a través del servicio compartido.
+
+## Punto 8 de Revision del Proyecto
+
+**Estado:** Completado
+
+- El motor analítico agrupa semanas de lunes a domingo y meses calendario; los históricos del gráfico incluyen mes y año.
+- Los ingresos brutos solo incluyen jornadas completadas. Los gastos registrados de combustible y mantenimiento se descuentan del neto.
+- Para insights, los gastos se prorratean por vehículo entre las jornadas completadas del mismo periodo; es una estimación porque los gastos no están vinculados a una jornada concreta.
+- Los insights de días agrupan los netos prorrateados de cada jornada por día de semana. Las comparaciones mensuales agrupan el mismo mes calendario a través de distintos años.
+- Se requieren al menos 3 jornadas por grupo; se informa el número de jornadas, los periodos comparados y un intervalo de confianza del 95% aproximado.
+- Los filtros de 30 días incluyen hoy y excluyen fechas futuras. Los reportes del inicio y mensual comparten las mismas fórmulas de ingreso bruto, gastos y neto.
+- Se añadieron pruebas analíticas de semanas que cruzan mes/año, prorrateo por vehículo, agregación por día/mes, tamaño mínimo de muestra y neto de jornadas completadas.
+
+## Punto 9 de Revision del Proyecto
+
+**Estado:** Completado
+
+- La redirección de autenticación es síncrona y la política central permite login/registro públicamente, conserva la pantalla de carga durante la inicialización y protege el resto de rutas.
+- `/vehicles` es la única ruta que construye la gestión de vehículos; `/add-vehicle` redirige allí para preservar enlaces antiguos.
+- Se añadieron pruebas para sesión sin inicializar, usuario no autenticado y usuario autenticado.
+
+## Punto 10 de Revision del Proyecto
+
+**Estado:** Completado
+
+- `.idx/dev.nix` fija el canal Nix `stable-26.11` y usa el paquete específico `pkgs.flutterPackages.v3_50`, correspondiente a Flutter 3.50.1 y Dart 3.14.0.
+- Para restaurar dependencias manteniendo las versiones del lockfile, usar `flutter pub get --enforce-lockfile`; las actualizaciones de paquetes deben revisarse explícitamente.
+- Se dejan los avisos informativos de APIs de Material obsoletas sin migración masiva; no impiden compilar ni ejecutar las pruebas.
+
+## Pendiente
+
+- El unico pendiente de `PROJECT_REVIEW.md` es el punto 5: revisar, probar y confirmar las reglas de Firestore y el proyecto Firebase destino antes de publicar cambios.
+- Los puntos 1–4 y 6–10 estan completados; `PROJECT_REVIEW.md` refleja su estado y las comprobaciones realizadas.

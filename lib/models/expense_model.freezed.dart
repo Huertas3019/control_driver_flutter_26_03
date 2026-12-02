@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Expense {
 
- String? get id; String get vehicleId; String get userId; DateTime get date; ExpenseType get type; double get amount; int get odometer; String? get description; double? get liters; double? get pricePerLiter; bool get isCash;// Nuevo campo para trackear pago en efectivo
+ String? get id; String get vehicleId; String get userId;@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) DateTime get date; ExpenseType get type; double get amount; int get odometer; String? get description; double? get liters; double? get pricePerLiter; bool get isCash;// Nuevo campo para trackear pago en efectivo
  String get category;
 /// Create a copy of Expense
 /// with the given fields replaced by the non-null parameter values.
@@ -49,7 +49,7 @@ abstract mixin class $ExpenseCopyWith<$Res>  {
   factory $ExpenseCopyWith(Expense value, $Res Function(Expense) _then) = _$ExpenseCopyWithImpl;
 @useResult
 $Res call({
- String? id, String vehicleId, String userId, DateTime date, ExpenseType type, double amount, int odometer, String? description, double? liters, double? pricePerLiter, bool isCash, String category
+ String? id, String vehicleId, String userId,@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) DateTime date, ExpenseType type, double amount, int odometer, String? description, double? liters, double? pricePerLiter, bool isCash, String category
 });
 
 
@@ -165,7 +165,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId,  DateTime date,  ExpenseType type,  double amount,  int odometer,  String? description,  double? liters,  double? pricePerLiter,  bool isCash,  String category)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson)  DateTime date,  ExpenseType type,  double amount,  int odometer,  String? description,  double? liters,  double? pricePerLiter,  bool isCash,  String category)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Expense() when $default != null:
 return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.type,_that.amount,_that.odometer,_that.description,_that.liters,_that.pricePerLiter,_that.isCash,_that.category);case _:
@@ -186,7 +186,7 @@ return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.type,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId,  DateTime date,  ExpenseType type,  double amount,  int odometer,  String? description,  double? liters,  double? pricePerLiter,  bool isCash,  String category)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? id,  String vehicleId,  String userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson)  DateTime date,  ExpenseType type,  double amount,  int odometer,  String? description,  double? liters,  double? pricePerLiter,  bool isCash,  String category)  $default,) {final _that = this;
 switch (_that) {
 case _Expense():
 return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.type,_that.amount,_that.odometer,_that.description,_that.liters,_that.pricePerLiter,_that.isCash,_that.category);case _:
@@ -206,7 +206,7 @@ return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.type,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String vehicleId,  String userId,  DateTime date,  ExpenseType type,  double amount,  int odometer,  String? description,  double? liters,  double? pricePerLiter,  bool isCash,  String category)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? id,  String vehicleId,  String userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson)  DateTime date,  ExpenseType type,  double amount,  int odometer,  String? description,  double? liters,  double? pricePerLiter,  bool isCash,  String category)?  $default,) {final _that = this;
 switch (_that) {
 case _Expense() when $default != null:
 return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.type,_that.amount,_that.odometer,_that.description,_that.liters,_that.pricePerLiter,_that.isCash,_that.category);case _:
@@ -221,13 +221,13 @@ return $default(_that.id,_that.vehicleId,_that.userId,_that.date,_that.type,_tha
 @JsonSerializable()
 
 class _Expense implements Expense {
-  const _Expense({this.id, required this.vehicleId, required this.userId, required this.date, required this.type, required this.amount, required this.odometer, this.description, this.liters = 0.0, this.pricePerLiter = 0.0, this.isCash = false, required this.category});
+  const _Expense({this.id, required this.vehicleId, required this.userId, @JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) required this.date, required this.type, required this.amount, required this.odometer, this.description, this.liters = 0.0, this.pricePerLiter = 0.0, this.isCash = false, required this.category});
   factory _Expense.fromJson(Map<String, dynamic> json) => _$ExpenseFromJson(json);
 
 @override final  String? id;
 @override final  String vehicleId;
 @override final  String userId;
-@override final  DateTime date;
+@override@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) final  DateTime date;
 @override final  ExpenseType type;
 @override final  double amount;
 @override final  int odometer;
@@ -271,7 +271,7 @@ abstract mixin class _$ExpenseCopyWith<$Res> implements $ExpenseCopyWith<$Res> {
   factory _$ExpenseCopyWith(_Expense value, $Res Function(_Expense) _then) = __$ExpenseCopyWithImpl;
 @override @useResult
 $Res call({
- String? id, String vehicleId, String userId, DateTime date, ExpenseType type, double amount, int odometer, String? description, double? liters, double? pricePerLiter, bool isCash, String category
+ String? id, String vehicleId, String userId,@JsonKey(fromJson: firestoreDateTimeFromJson, toJson: firestoreDateTimeToJson) DateTime date, ExpenseType type, double amount, int odometer, String? description, double? liters, double? pricePerLiter, bool isCash, String category
 });
 
 

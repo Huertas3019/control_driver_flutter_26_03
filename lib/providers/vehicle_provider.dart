@@ -1,17 +1,17 @@
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:myapp/models/vehicle_model.dart';
 import 'package:myapp/services/firestore_service.dart';
+import 'package:uuid/uuid.dart';
 
 class VehicleProvider with ChangeNotifier {
-  final FirestoreService _firestoreService = FirestoreService();
+  final FirestoreService _firestoreService;
   StreamSubscription? _vehicleSubscription;
 
-  final String? _userId;
+  String? _userId;
   String? get userId => _userId;
 
-  List<Vehicle> _vehicles = [];
+  List<Vehicle> _vehicles;
   Vehicle? _selectedVehicle;
   bool _isLoading = false;
 
@@ -19,10 +19,27 @@ class VehicleProvider with ChangeNotifier {
   Vehicle? get selectedVehicle => _selectedVehicle;
   bool get isLoading => _isLoading;
 
-  VehicleProvider(this._userId) {
-    if (_userId != null && _userId.isNotEmpty) {
-      fetchVehicles();
+  VehicleProvider(
+    this._userId, {
+    FirestoreService? firestoreService,
+    List<Vehicle> initialVehicles = const [],
+  }) : _firestoreService = firestoreService ?? FirestoreService(),
+       _vehicles = List<Vehicle>.from(initialVehicles) {
+    if (_userId?.isNotEmpty == true) {
+      if (initialVehicles.isEmpty) fetchVehicles();
     }
+  }
+
+  void setUserId(String? newUserId) {
+    if (_userId == newUserId) return;
+    _userId = newUserId;
+    unawaited(_vehicleSubscription?.cancel());
+    _vehicleSubscription = null;
+    _vehicles = [];
+    _selectedVehicle = null;
+    _isLoading = newUserId != null && newUserId.isNotEmpty;
+    notifyListeners();
+    if (_isLoading) fetchVehicles();
   }
 
   void _setLoading(bool loading) {
@@ -33,32 +50,35 @@ class VehicleProvider with ChangeNotifier {
   }
 
   void fetchVehicles() {
-    if (_userId == null) return;
+    final userId = _userId;
+    if (userId == null || userId.isEmpty) return;
     _setLoading(true);
-    _vehicleSubscription?.cancel();
+    unawaited(_vehicleSubscription?.cancel());
     _vehicleSubscription = _firestoreService
         .collectionStream(
-      path: 'vehicles',
-      builder: (data, documentId) {
-        final doc = {
-          'id': documentId,
-          if (data != null) ...data,
-        };
-        return Vehicle.fromJson(doc);
-      },
-      queryBuilder: (query) => query.where('userId', isEqualTo: _userId),
-    )
-        .listen((vehicles) {
-      _vehicles = vehicles;
-      if (_vehicles.isNotEmpty && _selectedVehicle == null) {
-        _selectedVehicle = _vehicles.first;
-      }
-      _setLoading(false);
-      notifyListeners();
-    }, onError: (error) {
-      _setLoading(false);
-      notifyListeners();
-    });
+          path: 'vehicles',
+          builder: (data, documentId) {
+            final doc = {'id': documentId, if (data != null) ...data};
+            return Vehicle.fromJson(doc);
+          },
+          queryBuilder: (query) => query.where('userId', isEqualTo: userId),
+        )
+        .listen(
+          (vehicles) {
+            if (_userId != userId) return;
+            _vehicles = vehicles;
+            if (_vehicles.isNotEmpty && _selectedVehicle == null) {
+              _selectedVehicle = _vehicles.first;
+            }
+            _setLoading(false);
+            notifyListeners();
+          },
+          onError: (error) {
+            if (_userId != userId) return;
+            _setLoading(false);
+            notifyListeners();
+          },
+        );
   }
 
   void setSelectedVehicleId(String vehicleId) {
@@ -71,28 +91,38 @@ class VehicleProvider with ChangeNotifier {
   }
 
   Future<void> addVehicle(Vehicle vehicle) async {
-    await _firestoreService.setDocument('vehicles', vehicle.id!, vehicle.toJson());
+    final id = vehicle.id;
+    final documentId = id == null || id.trim().isEmpty ? const Uuid().v4() : id;
+    await _firestoreService.setDocument(
+      'vehicles',
+      documentId,
+      vehicle.copyWith(id: documentId).toJson(),
+    );
   }
 
   Future<void> updateVehicle(Vehicle vehicle) async {
-    await _firestoreService.updateDocument('vehicles', vehicle.id!, vehicle.toJson());
+    final id = FirestoreService.requireDocumentId(
+      vehicle.id,
+      collectionPath: 'vehicles',
+    );
+    await _firestoreService.updateDocument('vehicles', id, vehicle.toJson());
   }
 
-  Future<void> deleteVehicle(String vehicleId) async {
-    await _firestoreService.deleteDocument('vehicles', vehicleId);
+  Future<void> deleteVehicle(Vehicle vehicle) async {
+    final id = FirestoreService.requireDocumentId(
+      vehicle.id,
+      collectionPath: 'vehicles',
+    );
+    await _firestoreService.deleteDocument('vehicles', id);
   }
 
   void clear() {
-    _vehicleSubscription?.cancel();
-    _vehicles = [];
-    _selectedVehicle = null;
-    _isLoading = false;
-    notifyListeners();
+    setUserId(null);
   }
 
   @override
   void dispose() {
-    _vehicleSubscription?.cancel();
+    unawaited(_vehicleSubscription?.cancel());
     super.dispose();
   }
 }

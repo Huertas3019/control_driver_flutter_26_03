@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:myapp/models/income_model.dart';
@@ -6,18 +5,20 @@ import 'package:myapp/services/firestore_service.dart';
 import 'package:uuid/uuid.dart';
 
 class IncomeProvider with ChangeNotifier {
-  final FirestoreService _firestoreService = FirestoreService();
+  FirestoreService? _firestoreService;
   StreamSubscription? _incomeSubscription;
 
-  final String? _userId;
+  String? _userId;
   String? get userId => _userId;
 
-  List<Income> _incomes = [];
+  List<Income> _incomes;
   bool _isLoading = false;
+  String? _errorMessage;
   DateTime _selectedDate = DateTime.now();
 
   List<Income> get incomes => _incomes;
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
   DateTime get selectedDate => _selectedDate;
 
   List<Income> get filteredIncomes {
@@ -27,10 +28,31 @@ class IncomeProvider with ChangeNotifier {
     }).toList();
   }
 
-  IncomeProvider(this._userId) {
-    if (_userId != null) {
+  IncomeProvider(
+    this._userId, {
+    FirestoreService? firestoreService,
+    List<Income> initialIncomes = const [],
+  }) : _firestoreService = firestoreService,
+       _incomes = List<Income>.from(initialIncomes) {
+    if (_userId != null && initialIncomes.isEmpty) {
       fetchIncomes();
     }
+  }
+
+  FirestoreService _getFirestoreService() {
+    return _firestoreService ??= FirestoreService();
+  }
+
+  void setUserId(String? newUserId) {
+    if (_userId == newUserId) return;
+    _userId = newUserId;
+    unawaited(_incomeSubscription?.cancel());
+    _incomeSubscription = null;
+    _incomes = [];
+    _isLoading = newUserId != null && newUserId.isNotEmpty;
+    _errorMessage = null;
+    notifyListeners();
+    if (_isLoading) fetchIncomes();
   }
 
   void updateFilter(DateTime newDate) {
@@ -38,55 +60,125 @@ class IncomeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  String _formatError(Object error) {
+    final message = error.toString();
+    if (message.contains('Ya tienes una jornada en curso')) {
+      return 'Ya tienes una jornada en curso.';
+    }
+    if (message.contains('permission-denied') ||
+        message.contains('PERMISSION_DENIED')) {
+      return 'No tienes permiso para realizar esta operación.';
+    }
+    if (message.contains('network') || message.contains('UNAVAILABLE')) {
+      return 'No hay conexión. Revisa tu red e intenta nuevamente.';
+    }
+    return 'No fue posible completar la operación. Intenta nuevamente.';
+  }
+
+  void _setError(Object error) {
+    _errorMessage = _formatError(error);
+    _isLoading = false;
+    notifyListeners();
+  }
+
   void fetchIncomes() {
-    if (_userId == null) return;
+    final userId = _userId;
+    if (userId == null || userId.isEmpty) return;
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     _incomeSubscription?.cancel();
-    _incomeSubscription = _firestoreService
+    _incomeSubscription = _getFirestoreService()
         .collectionStream(
-      path: 'incomes',
-      builder: (data, documentId) {
-        final doc = {
-          if (data != null) ...data,
-          'id': documentId,
-        };
-        return Income.fromJson(doc);
-      },
-      queryBuilder: (query) => query.where('userId', isEqualTo: _userId),
-    )
-        .listen((incomes) {
-      _incomes = incomes..sort((a, b) => b.date.compareTo(a.date));
-      _isLoading = false;
-      notifyListeners();
-    }, onError: (error) {
-      _isLoading = false;
-      notifyListeners();
-    });
+          path: 'incomes',
+          builder: (data, documentId) {
+            final doc = {if (data != null) ...data, 'id': documentId};
+            return Income.fromJson(doc);
+          },
+          queryBuilder: (query) => query.where('userId', isEqualTo: userId),
+        )
+        .listen(
+          (incomes) {
+            if (_userId != userId) return;
+            _incomes = incomes..sort((a, b) => b.date.compareTo(a.date));
+            _isLoading = false;
+            _errorMessage = null;
+            notifyListeners();
+          },
+          onError: (error) {
+            if (_userId != userId) return;
+            _setError(error);
+          },
+        );
   }
 
   Future<void> addIncome(Income income) async {
     // Check if there is already an active session to prevent duplicates
     final hasActive = _incomes.any((i) => !i.isCompleted);
     if (hasActive && !income.isCompleted) {
-       throw Exception('Ya tienes una jornada en curso.');
+      const error = 'Ya tienes una jornada en curso.';
+      _setError(error);
+      throw Exception(error);
     }
-    final id = income.id ?? const Uuid().v4();
-    await _firestoreService.setDocument('incomes', id, income.copyWith(id: id).toJson());
+    try {
+      final currentId = income.id;
+      final id = currentId == null || currentId.trim().isEmpty
+          ? const Uuid().v4()
+          : currentId;
+      await _getFirestoreService().setDocument(
+        'incomes',
+        id,
+        income.copyWith(id: id).toJson(),
+      );
+      clearError();
+    } catch (error) {
+      _setError(error);
+      rethrow;
+    }
   }
 
   Future<void> updateIncome(Income income) async {
-    await _firestoreService.updateDocument('incomes', income.id!, income.toJson());
+    try {
+      final id = FirestoreService.requireDocumentId(
+        income.id,
+        collectionPath: 'incomes',
+      );
+      await _getFirestoreService().updateDocument(
+        'incomes',
+        id,
+        income.toJson(),
+      );
+      clearError();
+    } catch (error) {
+      _setError(error);
+      rethrow;
+    }
   }
 
-  Future<void> deleteIncome(String incomeId) async {
-    await _firestoreService.deleteDocument('incomes', incomeId);
+  Future<void> deleteIncome(Income income) async {
+    try {
+      final id = FirestoreService.requireDocumentId(
+        income.id,
+        collectionPath: 'incomes',
+      );
+      await _getFirestoreService().deleteDocument('incomes', id);
+      clearError();
+    } catch (error) {
+      _setError(error);
+      rethrow;
+    }
   }
 
   @override
   void dispose() {
-    _incomeSubscription?.cancel();
+    unawaited(_incomeSubscription?.cancel());
     super.dispose();
   }
 }
