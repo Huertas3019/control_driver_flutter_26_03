@@ -4,7 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:myapp/providers/expense_provider.dart';
 import 'package:myapp/providers/income_provider.dart';
 import 'package:myapp/services/analytics_engine.dart';
-import 'package:myapp/widgets/glass/glass_card.dart';
+import 'package:myapp/theme/app_theme.dart';
 
 class ReportsWidgets {
   static Widget buildReports(
@@ -53,28 +53,28 @@ class ReportsWidgets {
           totalExpenses,
           realBalance,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.lg),
         _buildPerformanceMetrics(
           context,
           totalGrossIncome,
           totalExpenses,
           totalKms,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.lg),
         Text(
           'Distribución de Ingresos por Plataforma',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         incomeByPlatform.isEmpty
             ? const Center(child: Text('No hay datos de ingresos.'))
             : _buildPieChart(context, incomeByPlatform, isIncome: true),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.lg),
         Text(
           'Distribución de Gastos Reales',
           style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         expenses.isEmpty
             ? const Center(child: Text('No hay datos de gastos.'))
             : _buildPieChart(context, expenseByCategory, isIncome: false),
@@ -88,52 +88,57 @@ class ReportsWidgets {
     double expenses,
     double balance,
   ) {
-    return GlassCard(
-      child: Column(
-        children: [
-          Text(
-            'Resumen Financiero Real',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          children: [
+            Text(
+              'Resumen Financiero Real',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          _buildSummaryRow(
-            'Ingresos Brutos:',
-            '\$${grossIncome.toStringAsFixed(2)}',
-            const Color(0xFF81D4FA),
-          ),
-          const SizedBox(height: 8),
-          _buildSummaryRow(
-            'Gastos Reales:',
-            '\$${expenses.toStringAsFixed(2)}',
-            Colors.redAccent.shade200,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Divider(
-              color: const Color(0xFF0288D1).withValues(alpha: 0.3),
-              thickness: 1,
+            const SizedBox(height: AppSpacing.md),
+            _buildSummaryRow(
+              context,
+              'Ingresos Brutos:',
+              '\$${grossIncome.toStringAsFixed(2)}',
+              colorScheme.primary,
             ),
-          ),
-          _buildSummaryRow(
-            'Neto de jornadas:',
-            '\$${balance.toStringAsFixed(2)}',
-            balance >= 0 ? const Color(0xFF039BE5) : Colors.orangeAccent,
-            isBold: true,
-            size: 20,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Ingresos brutos de jornadas completadas menos gastos registrados.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
-              fontSize: 12,
+            const SizedBox(height: AppSpacing.sm),
+            _buildSummaryRow(
+              context,
+              'Gastos Reales:',
+              '\$${expenses.toStringAsFixed(2)}',
+              colorScheme.error,
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Divider(color: colorScheme.outlineVariant, thickness: 1),
+            ),
+            _buildSummaryRow(
+              context,
+              'Neto de jornadas:',
+              '\$${balance.toStringAsFixed(2)}',
+              balance >= 0 ? colorScheme.primary : colorScheme.error,
+              isBold: true,
+              size: 20,
+            ),
+            const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+            Text(
+              'Ingresos brutos de jornadas completadas menos gastos registrados.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -147,69 +152,78 @@ class ReportsWidgets {
     final earningsPerKm = kms > 0 ? income / kms : 0.0;
     final costPerKm = kms > 0 ? expenses / kms : 0.0;
     final profitPerKm = earningsPerKm - costPerKm;
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return GlassCard(
-      backgroundColor: Theme.of(
-        context,
-      ).colorScheme.tertiary.withValues(alpha: 0.2),
-      child: Column(
-        children: [
-          Text(
-            'Rendimiento por KM',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          children: [
+            Text(
+              'Rendimiento por KM',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
-          ),
-          const SizedBox(height: 16),
-          _buildSummaryRow('Kilómetros Totales:', '$kms km', Colors.white),
-          const SizedBox(height: 8),
-          _buildSummaryRow(
-            'Recaudado por KM:',
-            '\$${earningsPerKm.toStringAsFixed(2)}',
-            const Color(0xFF81D4FA),
-          ),
-          const SizedBox(height: 8),
-          _buildSummaryRow(
-            'Gasto Real por KM:',
-            '\$${costPerKm.toStringAsFixed(2)}',
-            Colors.redAccent.shade200,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Divider(
-              color: const Color(0xFF039BE5).withValues(alpha: 0.5),
-              thickness: 1,
+            const SizedBox(height: AppSpacing.md),
+            _buildSummaryRow(
+              context,
+              'Kilómetros Totales:',
+              '$kms km',
+              colorScheme.onSurface,
             ),
-          ),
-          _buildSummaryRow(
-            'Ganancia por KM:',
-            '\$${profitPerKm.toStringAsFixed(2)}',
-            profitPerKm >= 0 ? const Color(0xFF039BE5) : Colors.orangeAccent,
-            isBold: true,
-            size: 18,
-          ),
-        ],
+            const SizedBox(height: AppSpacing.sm),
+            _buildSummaryRow(
+              context,
+              'Recaudado por KM:',
+              '\$${earningsPerKm.toStringAsFixed(2)}',
+              colorScheme.primary,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _buildSummaryRow(
+              context,
+              'Gasto Real por KM:',
+              '\$${costPerKm.toStringAsFixed(2)}',
+              colorScheme.error,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Divider(color: colorScheme.outlineVariant, thickness: 1),
+            ),
+            _buildSummaryRow(
+              context,
+              'Ganancia por KM:',
+              '\$${profitPerKm.toStringAsFixed(2)}',
+              profitPerKm >= 0 ? colorScheme.primary : colorScheme.error,
+              isBold: true,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   static Widget _buildSummaryRow(
+    BuildContext context,
     String title,
     String amount,
     Color color, {
     bool isBold = false,
     double size = 16,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: Colors.white70,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            fontSize: size - 2,
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+              fontSize: size - 2,
+            ),
           ),
         ),
         Text(
@@ -252,42 +266,45 @@ class ReportsWidgets {
       );
     }).toList();
 
-    return GlassCard(
-      child: Column(
-        children: [
-          SizedBox(
-            height: 200,
-            child: PieChart(
-              PieChartData(
-                sections: sections,
-                borderData: FlBorderData(show: false),
-                sectionsSpace: 4,
-                centerSpaceRadius: 40,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 200,
+              child: PieChart(
+                PieChartData(
+                  sections: sections,
+                  borderData: FlBorderData(show: false),
+                  sectionsSpace: 4,
+                  centerSpaceRadius: 40,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: data.keys.map((key) {
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 12,
-                    height: 12,
-                    color: isIncome
-                        ? _getColorForPlatform(key)
-                        : _getColorForCategory(key),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(key, style: const TextStyle(fontSize: 12)),
-                ],
-              );
-            }).toList(),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: data.keys.map((key) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      color: isIncome
+                          ? _getColorForPlatform(key)
+                          : _getColorForCategory(key),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(key, style: const TextStyle(fontSize: 12)),
+                  ],
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }

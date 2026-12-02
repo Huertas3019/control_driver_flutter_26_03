@@ -9,9 +9,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:myapp/widgets/glass/glass_background.dart';
-import 'package:myapp/widgets/glass/glass_card.dart';
-
 class IncomesScreen extends StatelessWidget {
   const IncomesScreen({super.key});
 
@@ -24,260 +21,248 @@ class IncomesScreen extends StatelessWidget {
       'es',
     ).format(incomeProvider.selectedDate);
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/');
-              }
-            },
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Ingresos y Jornadas'),
-              Text(
-                monthName,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.white70),
-              ),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
         ),
-        body: Column(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (incomeProvider.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _ProviderErrorBanner(
-                  message: incomeProvider.errorMessage!,
-                  onRetry: () {
-                    incomeProvider.clearError();
-                    incomeProvider.fetchIncomes();
-                  },
-                ),
+            const Text('Ingresos y Jornadas'),
+            Text(
+              monthName,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            Expanded(
-              child: incomeProvider.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : incomes.isEmpty
-                  ? const Center(child: Text('No hay ingresos en este mes.'))
-                  : ListView.builder(
-                      itemCount: incomes.length,
-                      itemBuilder: (context, index) {
-                        final income = incomes[index];
-                        final isCompleted = income.isCompleted;
-                        return GlassCard(
-                          margin: const EdgeInsets.symmetric(
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          if (incomeProvider.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _ProviderErrorBanner(
+                message: incomeProvider.errorMessage!,
+                onRetry: () {
+                  incomeProvider.clearError();
+                  incomeProvider.fetchIncomes();
+                },
+              ),
+            ),
+          Expanded(
+            child: incomeProvider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : incomes.isEmpty
+                ? const Center(child: Text('No hay ingresos en este mes.'))
+                : ListView.builder(
+                    itemCount: incomes.length,
+                    itemBuilder: (context, index) {
+                      final income = incomes[index];
+                      final isCompleted = income.isCompleted;
+                      final colorScheme = Theme.of(context).colorScheme;
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
-                            vertical: 8,
+                            vertical: 4,
                           ),
-                          padding: EdgeInsets.zero,
-                          borderColor: isCompleted
-                              ? const Color(0xFF039BE5).withValues(alpha: 0.4)
-                              : Colors.amber.withValues(alpha: 0.4),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 4,
+                          leading: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isCompleted
+                                  ? colorScheme.primaryContainer
+                                  : colorScheme.secondaryContainer,
+                              shape: BoxShape.circle,
                             ),
-                            leading: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: isCompleted
-                                    ? const Color(
-                                        0xFF039BE5,
-                                      ).withValues(alpha: 0.15)
-                                    : Colors.amber.withValues(alpha: 0.15),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                isCompleted
-                                    ? Icons.check_circle_rounded
-                                    : Icons.timer_rounded,
-                                color: isCompleted
-                                    ? const Color(0xFF039BE5)
-                                    : Colors.amber,
-                                size: 24,
+                            child: Icon(
+                              isCompleted
+                                  ? Icons.check_circle_rounded
+                                  : Icons.timer_rounded,
+                              color: isCompleted
+                                  ? colorScheme.onPrimaryContainer
+                                  : colorScheme.onSecondaryContainer,
+                              size: 24,
+                            ),
+                          ),
+                          title: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              income.platform,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            title: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                income.platform,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 4),
+                              Text(
+                                '${income.date.day}/${income.date.month}/${income.date.year}',
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
                                 ),
                               ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 4),
+                              const SizedBox(height: 4),
+                              if (isCompleted) ...[
                                 Text(
-                                  '${income.date.day}/${income.date.month}/${income.date.year}',
+                                  'Bruto: \$${((income.subtotalEarning ?? 0) + (income.extraEarning ?? 0)).toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Neto: \$${income.totalEarning.toStringAsFixed(2)}',
                                   style: TextStyle(
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.primary,
                                     fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Kms: ${income.kilometersDriven}',
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
                                     fontSize: 13,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                if (isCompleted) ...[
-                                  Text(
-                                    'Bruto: \$${((income.subtotalEarning ?? 0) + (income.extraEarning ?? 0)).toStringAsFixed(2)}',
-                                    style: TextStyle(
-                                      color: Colors.grey[300],
-                                      fontSize: 14,
-                                    ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 13,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Neto: \$${income.totalEarning.toStringAsFixed(2)}',
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
+                                ),
+                              ] else ...[
+                                Text(
+                                  'En curso',
+                                  style: TextStyle(
+                                    color: colorScheme.onSecondaryContainer,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Kms: ${income.kilometersDriven}',
-                                    style: TextStyle(
-                                      color: Colors.grey[500],
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Nafta: \$${income.fuelCostForDay.toStringAsFixed(2)}',
-                                    style: TextStyle(
-                                      color: Colors.grey[500],
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ] else ...[
-                                  Text(
-                                    'En curso',
-                                    style: const TextStyle(
-                                      color: Colors.amber,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Odómetro inicial: ${income.initialOdometer} km',
-                                    style: TextStyle(
-                                      color: Colors.grey[500],
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            trailing: PopupMenuButton<String>(
-                              icon: const Icon(
-                                Icons.more_vert,
-                                color: Colors.white70,
-                              ),
-                              onSelected: (value) {
-                                if (value == 'edit') {
-                                  _showIncomeDialog(
-                                    context,
-                                    incomeProvider,
-                                    income: income,
-                                  );
-                                } else if (value == 'delete') {
-                                  _confirmDelete(
-                                    context,
-                                    incomeProvider,
-                                    income,
-                                  );
-                                }
-                              },
-                              itemBuilder: (context) => [
-                                if (!isCompleted)
-                                  const PopupMenuItem(
-                                    value: 'edit',
-                                    child: ListTile(
-                                      leading: Icon(
-                                        Icons.flag_rounded,
-                                        color: Colors.amber,
-                                      ),
-                                      title: Text('Finalizar Jornada'),
-                                      dense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
-                                  ),
-                                if (isCompleted)
-                                  const PopupMenuItem(
-                                    value: 'edit',
-                                    child: ListTile(
-                                      leading: Icon(
-                                        Icons.edit_rounded,
-                                        color: Color(0xFF0288D1),
-                                      ),
-                                      title: Text('Editar'),
-                                      dense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
-                                  ),
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: ListTile(
-                                    leading: const Icon(
-                                      Icons.delete_outline_rounded,
-                                      color: Colors.redAccent,
-                                    ),
-                                    title: const Text('Eliminar'),
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    onTap: () => Navigator.of(context).pop(),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Odómetro inicial: ${income.initialOdometer} km',
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {
-            final hasActive = incomeProvider.filteredIncomes.any(
-              (i) => !i.isCompleted,
-            );
-            if (hasActive) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Ya tienes una jornada en curso. Finalízala antes de iniciar otra.',
+                          trailing: PopupMenuButton<String>(
+                            tooltip: 'Opciones de jornada',
+                            icon: const Icon(Icons.more_vert),
+                            onSelected: (value) {
+                              if (value == 'edit') {
+                                _showIncomeDialog(
+                                  context,
+                                  incomeProvider,
+                                  income: income,
+                                );
+                              } else if (value == 'delete') {
+                                _confirmDelete(context, incomeProvider, income);
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              if (!isCompleted)
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: ListTile(
+                                    leading: Icon(
+                                      Icons.flag_rounded,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.tertiary,
+                                    ),
+                                    title: Text('Finalizar Jornada'),
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              if (isCompleted)
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: ListTile(
+                                    leading: Icon(
+                                      Icons.edit_rounded,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                                    title: Text('Editar'),
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: ListTile(
+                                  leading: Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                  title: const Text('Eliminar'),
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  onTap: () => Navigator.of(context).pop(),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  backgroundColor: Colors.orange,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          final hasActive = incomeProvider.filteredIncomes.any(
+            (i) => !i.isCompleted,
+          );
+          if (hasActive) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Ya tienes una jornada en curso. Finalízala antes de iniciar otra.',
                 ),
-              );
-              return;
-            }
-            _showIncomeDialog(context, incomeProvider);
-          },
-          child: const Icon(Icons.add),
-        ),
+                backgroundColor: Theme.of(context).colorScheme.tertiary,
+              ),
+            );
+            return;
+          }
+          _showIncomeDialog(context, incomeProvider);
+        },
+        tooltip: 'Agregar jornada',
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -300,7 +285,10 @@ class IncomesScreen extends StatelessWidget {
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () async {
               try {
                 await provider.deleteIncome(income);
@@ -312,7 +300,7 @@ class IncomesScreen extends StatelessWidget {
                       provider.errorMessage ??
                           'No fue posible eliminar el ingreso.',
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: Theme.of(context).colorScheme.error,
                   ),
                 );
               }
@@ -540,7 +528,7 @@ class IncomesScreen extends StatelessWidget {
                   if (formKey.currentState!.validate()) {
                     if (vehicleId == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
                             'Error: Debes seleccionar un vehículo en Inicio primero.',
                           ),
@@ -655,7 +643,9 @@ class IncomesScreen extends StatelessWidget {
                               provider.errorMessage ??
                                   'No fue posible iniciar la jornada.',
                             ),
-                            backgroundColor: Colors.red,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
                           ),
                         );
                         return;
@@ -665,11 +655,13 @@ class IncomesScreen extends StatelessWidget {
                         await provider.updateIncome(newIncome);
                         if (isCompleting && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
                                 'Jornada finalizada y balance calculado',
                               ),
-                              backgroundColor: Colors.green,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
                             ),
                           );
                         }
@@ -681,7 +673,9 @@ class IncomesScreen extends StatelessWidget {
                               provider.errorMessage ??
                                   'No fue posible actualizar la jornada.',
                             ),
-                            backgroundColor: Colors.red,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
                           ),
                         );
                         return;
@@ -715,11 +709,19 @@ class _ProviderErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.red.withValues(alpha: 0.12),
+      color: Theme.of(context).colorScheme.errorContainer,
       borderRadius: BorderRadius.circular(12),
       child: ListTile(
-        leading: const Icon(Icons.error_outline, color: Colors.redAccent),
-        title: Text(message, style: const TextStyle(color: Colors.redAccent)),
+        leading: Icon(
+          Icons.error_outline,
+          color: Theme.of(context).colorScheme.onErrorContainer,
+        ),
+        title: Text(
+          message,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onErrorContainer,
+          ),
+        ),
         trailing: TextButton(
           onPressed: onRetry,
           child: const Text('Reintentar'),

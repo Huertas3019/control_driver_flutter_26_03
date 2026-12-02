@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:myapp/models/vehicle_model.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:uuid/uuid.dart';
-import 'package:myapp/widgets/glass/glass_background.dart';
-import 'package:myapp/widgets/glass/glass_card.dart';
 
 class VehicleManagementScreen extends StatelessWidget {
   const VehicleManagementScreen({super.key});
@@ -16,91 +14,91 @@ class VehicleManagementScreen extends StatelessWidget {
     final vehicleProvider = context.watch<VehicleProvider>();
     final vehicles = vehicleProvider.vehicles;
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/settings');
-              }
-            },
-          ),
-          title: const Text('Mis Vehículos'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () => _showVehicleDialog(context, vehicleProvider),
-            ),
-          ],
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/settings');
+            }
+          },
         ),
-        body: vehicleProvider.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : vehicles.isEmpty
-            ? const Center(child: Text('No tienes vehículos registrados.'))
-            : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: vehicles.length,
-                itemBuilder: (context, index) {
-                  final vehicle = vehicles[index];
-                  return GlassCard(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: EdgeInsets.zero,
-                    child: ListTile(
-                      title: Text(
-                        '${vehicle.brand} ${vehicle.model}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text('Patente: ${vehicle.plate}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.edit,
-                              color: Color(0xFF81D4FA),
-                            ),
-                            onPressed: () => _showVehicleDialog(
-                              context,
-                              vehicleProvider,
-                              vehicle: vehicle,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.delete,
-                              color: Colors.redAccent,
-                            ),
-                            onPressed: () async {
-                              try {
-                                await vehicleProvider.deleteVehicle(vehicle);
-                              } catch (error) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      error is ArgumentError
-                                          ? 'No se puede eliminar el vehículo porque no tiene un ID válido.'
-                                          : 'No fue posible eliminar el vehículo. Intenta nuevamente.',
-                                    ),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+        title: const Text('Mis Vehículos'),
+        actions: [
+          IconButton(
+            tooltip: 'Agregar vehículo',
+            icon: const Icon(Icons.add),
+            onPressed: () => _showVehicleDialog(context, vehicleProvider),
+          ),
+        ],
       ),
+      body: vehicleProvider.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : vehicles.isEmpty
+          ? const Center(child: Text('No tienes vehículos registrados.'))
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: vehicles.length,
+              itemBuilder: (context, index) {
+                final vehicle = vehicles[index];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: ListTile(
+                    title: Text(
+                      '${vehicle.brand} ${vehicle.model}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text('Patente: ${vehicle.plate}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Editar vehículo',
+                          icon: Icon(
+                            Icons.edit,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          onPressed: () => _showVehicleDialog(
+                            context,
+                            vehicleProvider,
+                            vehicle: vehicle,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Eliminar vehículo',
+                          icon: Icon(
+                            Icons.delete,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          onPressed: () async {
+                            try {
+                              await vehicleProvider.deleteVehicle(vehicle);
+                            } catch (error) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    error is ArgumentError
+                                        ? 'No se puede eliminar el vehículo porque no tiene un ID válido.'
+                                        : 'No fue posible eliminar el vehículo. Intenta nuevamente.',
+                                  ),
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.error,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 
@@ -235,7 +233,9 @@ class VehicleManagementScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('Error al guardar: $error'),
-                            backgroundColor: Colors.red,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
                           ),
                         );
                       }

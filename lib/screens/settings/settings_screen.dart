@@ -6,7 +6,6 @@ import '../../services/auth_service.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/vehicle_provider.dart';
 import '../../providers/platform_provider.dart';
-import '../../widgets/glass/glass_background.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -19,65 +18,78 @@ class SettingsScreen extends StatelessWidget {
     final vehicleProvider = context.watch<VehicleProvider>();
     final platformProvider = context.watch<PlatformProvider>();
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/');
-              }
-            },
-          ),
-          title: const Text('Ajustes'),
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            _buildProfileCard(
-              context,
-              user: user,
-              vehicleProvider: vehicleProvider,
-              platformProvider: platformProvider,
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              title: const Text('Vehículos'),
-              leading: const Icon(Icons.directions_car),
-              onTap: () => context.go('/vehicles'),
-            ),
-            ListTile(
-              title: const Text('Plataformas'),
-              leading: const Icon(Icons.workspaces_outline),
-              onTap: () => context.go('/platforms'),
-            ),
-            const Divider(),
-            SwitchListTile(
-              title: const Text('Modo Oscuro'),
-              value: themeProvider.themeMode == ThemeMode.dark,
-              onChanged: (value) {
-                themeProvider.toggleTheme();
-              },
-              secondary: Icon(
-                themeProvider.themeMode == ThemeMode.dark
-                    ? Icons.dark_mode
-                    : Icons.light_mode,
+        title: const Text('Ajustes'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: <Widget>[
+              _buildProfileCard(
+                context,
+                user: user,
+                vehicleProvider: vehicleProvider,
+                platformProvider: platformProvider,
               ),
-            ),
-            const Divider(),
-            ListTile(
-              title: const Text('Cerrar Sesión'),
-              leading: const Icon(Icons.exit_to_app, color: Colors.red),
-              onTap: () async {
-                await authService.signOut();
-              },
-            ),
-          ],
+              const SizedBox(height: 16),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: const Text('Vehículos'),
+                      leading: const Icon(Icons.directions_car_outlined),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go('/vehicles'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: const Text('Plataformas'),
+                      leading: const Icon(Icons.workspaces_outline),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go('/platforms'),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: const Text('Modo Oscuro'),
+                      value: themeProvider.themeMode == ThemeMode.dark,
+                      onChanged: (value) {
+                        themeProvider.toggleTheme();
+                      },
+                      secondary: Icon(
+                        themeProvider.themeMode == ThemeMode.dark
+                            ? Icons.dark_mode_outlined
+                            : Icons.light_mode_outlined,
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: const Text('Cerrar Sesión'),
+                      leading: Icon(
+                        Icons.logout,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      onTap: () async {
+                        await authService.signOut();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

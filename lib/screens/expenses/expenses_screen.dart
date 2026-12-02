@@ -8,9 +8,6 @@ import 'package:myapp/providers/expense_provider.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/models/vehicle_model.dart';
 
-import 'package:myapp/widgets/glass/glass_background.dart';
-import 'package:myapp/widgets/glass/glass_card.dart';
-
 class ExpensesScreen extends StatelessWidget {
   const ExpensesScreen({super.key});
 
@@ -21,279 +18,269 @@ class ExpensesScreen extends StatelessWidget {
     final selectedDate = expenseProvider.selectedDate;
     final monthName = DateFormat('MMMM yyyy', 'es').format(selectedDate);
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/');
-              }
-            },
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Movimientos y Gastos'),
-              Text(
-                monthName,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.white70),
-              ),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
         ),
-        body: Column(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (expenseProvider.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _ExpenseProviderErrorBanner(
-                  message: expenseProvider.errorMessage!,
-                  onRetry: () {
-                    expenseProvider.clearError();
-                    expenseProvider.fetchExpenses();
-                  },
-                ),
+            const Text('Movimientos y Gastos'),
+            Text(
+              monthName,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            Expanded(
-              child: expenseProvider.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : expenses.isEmpty
-                  ? const Center(child: Text('No hay gastos en este mes.'))
-                  : ListView.builder(
-                      itemCount: expenses.length,
-                      itemBuilder: (context, index) {
-                        final expense = expenses[index];
-                        final isReference =
-                            expense.date.month != selectedDate.month ||
-                            expense.date.year != selectedDate.year;
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          if (expenseProvider.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _ExpenseProviderErrorBanner(
+                message: expenseProvider.errorMessage!,
+                onRetry: () {
+                  expenseProvider.clearError();
+                  expenseProvider.fetchExpenses();
+                },
+              ),
+            ),
+          Expanded(
+            child: expenseProvider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : expenses.isEmpty
+                ? const Center(child: Text('No hay gastos en este mes.'))
+                : ListView.builder(
+                    itemCount: expenses.length,
+                    itemBuilder: (context, index) {
+                      final expense = expenses[index];
+                      final isReference =
+                          expense.date.month != selectedDate.month ||
+                          expense.date.year != selectedDate.year;
+                      final colorScheme = Theme.of(context).colorScheme;
 
-                        return GlassCard(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          padding: EdgeInsets.zero,
-                          child: Stack(
-                            children: [
-                              if (isReference)
-                                Positioned(
-                                  top: 0,
-                                  right: 0,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber.withValues(
-                                        alpha: 0.2,
-                                      ),
-                                      borderRadius: const BorderRadius.only(
-                                        bottomLeft: Radius.circular(8),
-                                        topRight: Radius.circular(12),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'ÚLTIMA CARGA',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.amber,
-                                      ),
-                                    ),
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Stack(
+                          children: [
+                            if (isReference)
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
                                   ),
-                                ),
-                              ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 4,
-                                ),
-                                leading: Container(
-                                  padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: Theme.of(context).colorScheme.primary
-                                        .withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
+                                    color: colorScheme.secondaryContainer,
+                                    borderRadius: const BorderRadius.only(
+                                      bottomLeft: Radius.circular(8),
+                                      topRight: Radius.circular(12),
+                                    ),
                                   ),
-                                  child: Icon(
-                                    expense.category == 'Combustible'
-                                        ? Icons.local_gas_station_rounded
-                                        : expense.category == 'Mantenimiento'
-                                        ? Icons.build_rounded
-                                        : expense.category == 'Seguro'
-                                        ? Icons.shield_rounded
-                                        : Icons.receipt_long_rounded,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    size: 24,
-                                  ),
-                                ),
-                                title: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
                                   child: Text(
-                                    expense.category,
-                                    style: const TextStyle(
+                                    'ÚLTIMA CARGA',
+                                    style: TextStyle(
+                                      fontSize: 9,
                                       fontWeight: FontWeight.bold,
+                                      color: colorScheme.onSecondaryContainer,
                                     ),
                                   ),
                                 ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 4),
+                              ),
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 4,
+                              ),
+                              leading: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  expense.category == 'Combustible'
+                                      ? Icons.local_gas_station_rounded
+                                      : expense.category == 'Mantenimiento'
+                                      ? Icons.build_rounded
+                                      : expense.category == 'Seguro'
+                                      ? Icons.shield_rounded
+                                      : Icons.receipt_long_rounded,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 24,
+                                ),
+                              ),
+                              title: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  expense.category,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    DateFormat(
+                                      'dd/MM/yyyy',
+                                    ).format(expense.date),
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.color
+                                          ?.withValues(alpha: 0.7),
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  if (expense.description != null &&
+                                      expense.description!.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
                                     Text(
-                                      DateFormat(
-                                        'dd/MM/yyyy',
-                                      ).format(expense.date),
+                                      expense.description!,
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .textTheme
                                             .bodySmall
                                             ?.color
-                                            ?.withValues(alpha: 0.7),
-                                        fontSize: 13,
+                                            ?.withValues(alpha: 0.6),
+                                        fontSize: 12,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                  if (expense.category == 'Combustible' &&
+                                      expense.pricePerLiter != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Builder(
+                                        builder: (context) {
+                                          final vehicle = context
+                                              .read<VehicleProvider>()
+                                              .vehicles
+                                              .cast<Vehicle?>()
+                                              .firstWhere(
+                                                (v) =>
+                                                    v?.id == expense.vehicleId,
+                                                orElse: () => null,
+                                              );
+
+                                          if (vehicle != null &&
+                                              vehicle.fuelEfficiency > 0) {
+                                            final pricePerKm =
+                                                expense.pricePerLiter! /
+                                                vehicle.fuelEfficiency;
+                                            return Text(
+                                              'x KM: \$${pricePerKm.toStringAsFixed(2)}',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.secondary,
+                                                fontSize: 11,
+                                              ),
+                                            );
+                                          }
+                                          return const SizedBox.shrink();
+                                        },
                                       ),
                                     ),
-                                    if (expense.description != null &&
-                                        expense.description!.isNotEmpty) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        expense.description!,
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.color
-                                              ?.withValues(alpha: 0.6),
-                                          fontSize: 12,
+                                ],
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '\$${expense.amount.toStringAsFixed(2)}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  PopupMenuButton<String>(
+                                    tooltip: 'Opciones de gasto',
+                                    icon: const Icon(Icons.more_vert, size: 22),
+                                    onSelected: (value) {
+                                      if (value == 'edit') {
+                                        _showExpenseDialog(
+                                          context,
+                                          expenseProvider,
+                                          expense: expense,
+                                        );
+                                      } else if (value == 'delete') {
+                                        _confirmExpenseDelete(
+                                          context,
+                                          expenseProvider,
+                                          expense,
+                                        );
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.edit_rounded,
+                                            color: Color(0xFF0288D1),
+                                          ),
+                                          title: const Text('Editar'),
+                                          dense: true,
+                                          contentPadding: EdgeInsets.zero,
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: ListTile(
+                                          leading: Icon(
+                                            Icons.delete_outline_rounded,
+                                            color: colorScheme.error,
+                                          ),
+                                          title: const Text('Eliminar'),
+                                          dense: true,
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
                                       ),
                                     ],
-                                    if (expense.category == 'Combustible' &&
-                                        expense.pricePerLiter != null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 2),
-                                        child: Builder(
-                                          builder: (context) {
-                                            final vehicle = context
-                                                .read<VehicleProvider>()
-                                                .vehicles
-                                                .cast<Vehicle?>()
-                                                .firstWhere(
-                                                  (v) =>
-                                                      v?.id ==
-                                                      expense.vehicleId,
-                                                  orElse: () => null,
-                                                );
-
-                                            if (vehicle != null &&
-                                                vehicle.fuelEfficiency > 0) {
-                                              final pricePerKm =
-                                                  expense.pricePerLiter! /
-                                                  vehicle.fuelEfficiency;
-                                              return Text(
-                                                'x KM: \$${pricePerKm.toStringAsFixed(2)}',
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.secondary,
-                                                  fontSize: 11,
-                                                ),
-                                              );
-                                            }
-                                            return const SizedBox.shrink();
-                                          },
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '\$${expense.amount.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    PopupMenuButton<String>(
-                                      icon: const Icon(
-                                        Icons.more_vert,
-                                        color: Colors.white70,
-                                        size: 22,
-                                      ),
-                                      onSelected: (value) {
-                                        if (value == 'edit') {
-                                          _showExpenseDialog(
-                                            context,
-                                            expenseProvider,
-                                            expense: expense,
-                                          );
-                                        } else if (value == 'delete') {
-                                          _confirmExpenseDelete(
-                                            context,
-                                            expenseProvider,
-                                            expense,
-                                          );
-                                        }
-                                      },
-                                      itemBuilder: (context) => [
-                                        PopupMenuItem(
-                                          value: 'edit',
-                                          child: ListTile(
-                                            leading: const Icon(
-                                              Icons.edit_rounded,
-                                              color: Color(0xFF0288D1),
-                                            ),
-                                            title: const Text('Editar'),
-                                            dense: true,
-                                            contentPadding: EdgeInsets.zero,
-                                          ),
-                                        ),
-                                        PopupMenuItem(
-                                          value: 'delete',
-                                          child: ListTile(
-                                            leading: const Icon(
-                                              Icons.delete_outline_rounded,
-                                              color: Colors.redAccent,
-                                            ),
-                                            title: const Text('Eliminar'),
-                                            dense: true,
-                                            contentPadding: EdgeInsets.zero,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () => _showExpenseDialog(context, expenseProvider),
-          child: const Icon(Icons.add),
-        ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showExpenseDialog(context, expenseProvider),
+        tooltip: 'Agregar gasto',
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -535,7 +522,9 @@ class ExpensesScreen extends StatelessWidget {
                               provider.errorMessage ??
                                   'No fue posible guardar el gasto.',
                             ),
-                            backgroundColor: Colors.red,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
                           ),
                         );
                         return;
@@ -551,7 +540,9 @@ class ExpensesScreen extends StatelessWidget {
                               provider.errorMessage ??
                                   'No fue posible actualizar el gasto.',
                             ),
-                            backgroundColor: Colors.red,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
                           ),
                         );
                         return;
@@ -589,7 +580,10 @@ class ExpensesScreen extends StatelessWidget {
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () async {
               try {
                 await provider.deleteExpense(expense);
@@ -605,7 +599,7 @@ class ExpensesScreen extends StatelessWidget {
                       provider.errorMessage ??
                           'No fue posible eliminar el gasto.',
                     ),
-                    backgroundColor: Colors.red,
+                    backgroundColor: Theme.of(context).colorScheme.error,
                   ),
                 );
               }
@@ -630,11 +624,19 @@ class _ExpenseProviderErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.red.withValues(alpha: 0.12),
+      color: Theme.of(context).colorScheme.errorContainer,
       borderRadius: BorderRadius.circular(12),
       child: ListTile(
-        leading: const Icon(Icons.error_outline, color: Colors.redAccent),
-        title: Text(message, style: const TextStyle(color: Colors.redAccent)),
+        leading: Icon(
+          Icons.error_outline,
+          color: Theme.of(context).colorScheme.onErrorContainer,
+        ),
+        title: Text(
+          message,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onErrorContainer,
+          ),
+        ),
         trailing: TextButton(
           onPressed: onRetry,
           child: const Text('Reintentar'),

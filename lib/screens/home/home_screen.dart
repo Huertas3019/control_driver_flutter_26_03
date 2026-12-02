@@ -10,8 +10,7 @@ import 'package:myapp/providers/maintenance_provider.dart';
 import 'package:myapp/screens/home/reports_widgets.dart';
 import 'package:myapp/services/analytics_engine.dart';
 import 'package:myapp/services/auth_service.dart';
-
-import 'package:myapp/widgets/glass/glass_background.dart';
+import 'package:myapp/theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -40,52 +39,112 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedVehicle = vehicleProvider.vehicles.first;
     }
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          title: const Text('Panel de Control'),
-          backgroundColor: Colors.transparent,
-        ),
-        body: RefreshIndicator(
-          onRefresh: _refreshData,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildGreeting(user?.displayName, user?.email),
-                const SizedBox(height: 16),
-                _buildMaintenanceAlerts(
-                  context,
-                  vehicleProvider,
-                  incomeProvider,
-                  context.watch<ExpenseProvider>(),
-                  context.watch<MaintenanceProvider>(),
+    final expenseProvider = context.watch<ExpenseProvider>();
+    final maintenanceProvider = context.watch<MaintenanceProvider>();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Panel de Control')),
+      body: RefreshIndicator(
+        onRefresh: _refreshData,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWideLayout = constraints.maxWidth >= 900;
+            final horizontalPadding = constraints.maxWidth >= 1200
+                ? AppSpacing.xl
+                : AppSpacing.md;
+
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: AppSpacing.lg,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildGreeting(user?.displayName, user?.email),
+                      const SizedBox(height: AppSpacing.lg),
+                      if (isWideLayout)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildVehicleSelector(vehicleProvider),
+                                  const SizedBox(height: AppSpacing.md),
+                                  _buildFinancialOverview(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.lg),
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildMaintenanceAlerts(
+                                    context,
+                                    vehicleProvider,
+                                    incomeProvider,
+                                    expenseProvider,
+                                    maintenanceProvider,
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  _buildActiveWorkdayCard(incomeProvider),
+                                  const SizedBox(height: AppSpacing.md),
+                                  _buildFuelPrompt(
+                                    context,
+                                    vehicleProvider,
+                                    expenseProvider,
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  _buildAdvancedReportsCard(context),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        _buildMaintenanceAlerts(
+                          context,
+                          vehicleProvider,
+                          incomeProvider,
+                          expenseProvider,
+                          maintenanceProvider,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        _buildActiveWorkdayCard(incomeProvider),
+                        const SizedBox(height: AppSpacing.md),
+                        _buildVehicleSelector(vehicleProvider),
+                        const SizedBox(height: AppSpacing.md),
+                        _buildFuelPrompt(
+                          context,
+                          vehicleProvider,
+                          expenseProvider,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        _buildFinancialOverview(),
+                        const SizedBox(height: AppSpacing.lg),
+                        _buildAdvancedReportsCard(context),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      ReportsWidgets.buildReports(
+                        context,
+                        expenseProvider,
+                        incomeProvider,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _buildActiveWorkdayCard(incomeProvider),
-                const SizedBox(height: 16),
-                _buildVehicleSelector(vehicleProvider),
-                const SizedBox(height: 16),
-                _buildFuelPrompt(
-                  context,
-                  vehicleProvider,
-                  context.watch<ExpenseProvider>(),
-                ),
-                const SizedBox(height: 24),
-                _buildFinancialOverview(),
-                const SizedBox(height: 24),
-                _buildAdvancedReportsCard(context),
-                const SizedBox(height: 24),
-                ReportsWidgets.buildReports(
-                  context,
-                  context.watch<ExpenseProvider>(),
-                  incomeProvider,
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -97,21 +156,40 @@ class _HomeScreenState extends State<HomeScreen> {
         : email?.split('@').first.trim();
     final greetingName = name?.isNotEmpty == true ? name! : 'conductor';
 
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 26,
+          backgroundColor: theme.colorScheme.primaryContainer,
           child: Icon(
             Icons.waving_hand_rounded,
-            color: Theme.of(context).colorScheme.primary,
+            color: theme.colorScheme.onPrimaryContainer,
           ),
         ),
-        title: Text(
-          '¡Hola, $greetingName!',
-          style: const TextStyle(fontWeight: FontWeight.bold),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hola, $greetingName',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Este es el resumen de tu actividad.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
-        subtitle: const Text('Este es el resumen de tu actividad.'),
-      ),
+      ],
     );
   }
 
@@ -132,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (provider.vehicles.isEmpty) {
       return Card(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             children: [
               Icon(
@@ -142,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   context,
                 ).colorScheme.primary.withValues(alpha: 0.5),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.md),
               const Text(
                 '¡Bienvenido! Comienza registrando tu primer vehículo para llevar el control.',
                 textAlign: TextAlign.center,
@@ -212,36 +290,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (latestFuel != null) return const SizedBox.shrink();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
-        ),
-      ),
+    final colorScheme = Theme.of(context).colorScheme;
+    return Card(
+      color: colorScheme.secondaryContainer,
       child: ListTile(
         leading: Icon(
           Icons.local_gas_station_rounded,
-          color: Theme.of(context).colorScheme.primary,
-          size: 32,
+          color: colorScheme.onSecondaryContainer,
         ),
         title: Text(
-          'Falta Gasto de Nafta',
+          'Falta gasto de combustible',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onPrimaryContainer,
+            fontWeight: FontWeight.w600,
+            color: colorScheme.onSecondaryContainer,
           ),
         ),
         subtitle: Text(
-          'Añade un gasto para calcular rendimiento.',
-          style: TextStyle(
-            color: Theme.of(
-              context,
-            ).colorScheme.onPrimaryContainer.withValues(alpha: 0.7),
-          ),
+          'Añade un gasto para calcular el rendimiento.',
+          style: TextStyle(color: colorScheme.onSecondaryContainer),
         ),
-        trailing: ElevatedButton(
+        trailing: FilledButton.tonal(
           onPressed: () => context.push('/expenses'),
           child: const Text('Añadir'),
         ),
@@ -257,94 +325,55 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final activeIncome = activeIncomes.first;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0288D1), Color(0xFF01579B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0288D1).withValues(alpha: 0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    final colorScheme = Theme.of(context).colorScheme;
+    return Card(
+      color: colorScheme.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: 28,
-                  ),
+                Icon(
+                  Icons.play_arrow_rounded,
+                  color: colorScheme.onPrimaryContainer,
+                  size: 28,
                 ),
-                const SizedBox(width: 12),
-                const Text(
+                const SizedBox(width: AppSpacing.sm),
+                Text(
                   'Jornada Activa',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: colorScheme.onPrimaryContainer,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'Plataforma: ${activeIncome.platform}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Plataforma: ${activeIncome.platform}',
+              style: TextStyle(
+                fontSize: 16,
+                color: colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Km Inicial: ${activeIncome.initialOdometer} km',
               style: TextStyle(
                 fontSize: 15,
-                color: Colors.white.withValues(alpha: 0.9),
+                color: colorScheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF01579B),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
+              child: FilledButton(
                 onPressed: () => context.push('/incomes'),
-                child: const Text(
-                  'Ir a Finalizar Jornada',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                child: const Text('Ir a finalizar jornada'),
               ),
             ),
           ],
@@ -392,29 +421,42 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildValueCard(
-                    'Ingresos Brutos',
-                    totalIncome,
-                    const Color(0xFF81D4FA),
-                    Icons.arrow_upward,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildValueCard(
-                    'Gastos Reales',
-                    totalExpenses,
-                    Colors.redAccent.shade200,
-                    Icons.arrow_downward,
-                  ),
-                ),
-              ],
+            const SizedBox(height: AppSpacing.md),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final incomeCard = _buildValueCard(
+                  'Ingresos Brutos',
+                  totalIncome,
+                  Theme.of(context).colorScheme.primary,
+                  Icons.arrow_upward,
+                );
+                final expenseCard = _buildValueCard(
+                  'Gastos Reales',
+                  totalExpenses,
+                  Theme.of(context).colorScheme.error,
+                  Icons.arrow_downward,
+                );
+
+                if (constraints.maxWidth < 370) {
+                  return Column(
+                    children: [
+                      incomeCard,
+                      const SizedBox(height: AppSpacing.sm),
+                      expenseCard,
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    Expanded(child: incomeCard),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: expenseCard),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.sm),
             _buildBalanceCard(netProfit),
           ],
         );
@@ -463,6 +505,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
     if (vehicleMaintenances.isEmpty) return const SizedBox.shrink();
 
+    final colorScheme = Theme.of(context).colorScheme;
     List<Widget> alertCards = [];
 
     for (var m in vehicleMaintenances) {
@@ -473,34 +516,38 @@ class _HomeScreenState extends State<HomeScreen> {
         final isOverdue = diff < 0;
         alertCards.add(
           Card(
-            color: isOverdue ? Colors.red.shade900 : Colors.orange.shade800,
+            color: isOverdue
+                ? colorScheme.errorContainer
+                : colorScheme.secondaryContainer,
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               leading: Icon(
                 Icons.warning_amber_rounded,
-                color: Colors.white,
+                color: isOverdue
+                    ? colorScheme.onErrorContainer
+                    : colorScheme.onSecondaryContainer,
                 size: 32,
               ),
               title: Text(
                 '${m.description} ${isOverdue ? 'Vencido' : 'Próximo'}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: isOverdue
+                      ? colorScheme.onErrorContainer
+                      : colorScheme.onSecondaryContainer,
                 ),
               ),
               subtitle: Text(
                 isOverdue
                     ? 'Te pasaste por ${diff.abs()} km (Toca a los $nextDue km)'
                     : 'Faltan $diff km (Toca a los $nextDue km)',
-                style: const TextStyle(color: Colors.white70),
-              ),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: isOverdue
-                      ? Colors.red.shade900
-                      : Colors.orange.shade800,
+                style: TextStyle(
+                  color: isOverdue
+                      ? colorScheme.onErrorContainer
+                      : colorScheme.onSecondaryContainer,
                 ),
+              ),
+              trailing: FilledButton.tonal(
                 onPressed: () => context.push('/maintenance'),
                 child: const Text('Ver'),
               ),
@@ -519,7 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'Alertas de Mantenimiento',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         ...alertCards,
       ],
     );
@@ -540,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               children: [
                 Icon(icon, color: accentColor, size: 18),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.xs + 2),
                 Expanded(
                   child: Text(
                     title,
@@ -556,7 +603,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               '\$${amount.toStringAsFixed(2)}',
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -569,64 +616,58 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBalanceCard(double netProfit) {
     final isPositive = netProfit >= 0;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isPositive
-              ? [const Color(0xFF039BE5), const Color(0xFF01579B)]
-              : [Colors.orange.shade800, Colors.deepOrange.shade900],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    final colorScheme = Theme.of(context).colorScheme;
+    final backgroundColor = isPositive
+        ? colorScheme.primaryContainer
+        : colorScheme.errorContainer;
+    final foregroundColor = isPositive
+        ? colorScheme.onPrimaryContainer
+        : colorScheme.onErrorContainer;
+
+    return Card(
+      color: backgroundColor,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Neto de jornadas',
+                    style: TextStyle(
+                      color: foregroundColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '\$${netProfit.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        color: foregroundColor,
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              isPositive
+                  ? Icons.account_balance_wallet_outlined
+                  : Icons.money_off,
+              color: foregroundColor,
+              size: 30,
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: (isPositive ? const Color(0xFF039BE5) : Colors.orange)
-                .withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Neto de jornadas',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '\$${netProfit.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isPositive ? Icons.account_balance_wallet : Icons.money_off,
-              color: Colors.white,
-              size: 32,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -650,62 +691,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildAdvancedReportsCard(BuildContext context) {
-    return InkWell(
-      onTap: () => context.push('/advanced-reports'),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF673AB7), Color(0xFF512DA8)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+    final theme = Theme.of(context);
+    return Card(
+      child: InkWell(
+        onTap: () => context.push('/advanced-reports'),
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: theme.colorScheme.secondaryContainer,
+                foregroundColor: theme.colorScheme.onSecondaryContainer,
+                child: const Icon(Icons.insights),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Análisis avanzado',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Explora tus mejores días, semanas y meses.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
           ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF673AB7).withValues(alpha: 0.3),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.insights, color: Colors.white, size: 32),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Análisis Avanzado',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Descubre tus mejores días, semanas y meses para trabajar',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
-          ],
         ),
       ),
     );

@@ -9,8 +9,6 @@ import 'package:myapp/services/analytics_engine.dart';
 import 'package:myapp/models/income_model.dart';
 import 'package:myapp/models/expense_model.dart';
 
-import 'package:myapp/widgets/glass/glass_background.dart';
-
 class ChartDataPoint {
   final DateTime date;
   final double netAmount;
@@ -139,35 +137,37 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     final filteredIncomes = _getFilteredIncomes(incomeProvider.incomes);
     final filteredExpenses = _getFilteredExpenses(expenseProvider.expenses);
 
-    return GlassBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          title: const Text('Análisis Avanzado'),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildTimeframeSelector(),
-              const SizedBox(height: 24),
-              _buildInsightsSection(context, filteredIncomes, filteredExpenses),
-              const SizedBox(height: 24),
-              _buildNetEarningsChart(
-                context,
-                filteredIncomes,
-                filteredExpenses,
-              ),
-              const SizedBox(height: 24),
-              _buildMileageEfficiency(
-                context,
-                filteredIncomes,
-                filteredExpenses,
-              ),
-            ],
+    return Scaffold(
+      appBar: AppBar(title: const Text('Análisis Avanzado')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildTimeframeSelector(),
+                const SizedBox(height: 24),
+                _buildInsightsSection(
+                  context,
+                  filteredIncomes,
+                  filteredExpenses,
+                ),
+                const SizedBox(height: 24),
+                _buildNetEarningsChart(
+                  context,
+                  filteredIncomes,
+                  filteredExpenses,
+                ),
+                const SizedBox(height: 24),
+                _buildMileageEfficiency(
+                  context,
+                  filteredIncomes,
+                  filteredExpenses,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -175,13 +175,8 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   }
 
   Widget _buildTimeframeSelector() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.primaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
@@ -195,6 +190,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
 
   Widget _buildFilterChip(String label, int index) {
     final isSelected = _selectedTimeframe == index;
+    final colorScheme = Theme.of(context).colorScheme;
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
@@ -205,11 +201,9 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           });
         }
       },
-      selectedColor: Theme.of(context).colorScheme.primary,
+      selectedColor: colorScheme.primary,
       labelStyle: TextStyle(
-        color: isSelected
-            ? Colors.white
-            : Theme.of(context).colorScheme.onSurface,
+        color: isSelected ? colorScheme.onPrimary : colorScheme.onSurface,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
     );
@@ -220,6 +214,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     List<Income> incomes,
     List<Expense> expenses,
   ) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -235,7 +230,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           title: 'Mejores Días',
           description: AnalyticsEngine.getBestDaysText(incomes, expenses),
           icon: Icons.calendar_today,
-          color: Colors.blueAccent,
+          color: colorScheme.primary,
         ),
         const SizedBox(height: 12),
         _buildInsightCard(
@@ -243,7 +238,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           title: 'Mejores Semanas',
           description: AnalyticsEngine.getBestWeeksText(incomes, expenses),
           icon: Icons.date_range,
-          color: Colors.purpleAccent,
+          color: colorScheme.tertiary,
         ),
         const SizedBox(height: 12),
         _buildInsightCard(
@@ -251,7 +246,7 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           title: 'Mejores Meses',
           description: AnalyticsEngine.getBestMonthsText(incomes, expenses),
           icon: Icons.auto_graph,
-          color: Colors.green,
+          color: colorScheme.secondary,
         ),
       ],
     );
@@ -264,11 +259,12 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     required IconData icon,
     required Color color,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: colorScheme.surfaceContainerLow,
+        border: Border.all(color: colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -316,32 +312,37 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     List<Expense> filteredExpenses,
   ) {
     final points = _getChartData(filteredIncomes, filteredExpenses);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     if (points.length < 2) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFF112240),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Column(
-          children: [
-            Icon(Icons.timeline, color: Colors.white54, size: 48),
-            SizedBox(height: 16),
-            Text(
-              'Datos insuficientes para el gráfico',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Icon(
+                Icons.timeline,
+                color: colorScheme.onSurfaceVariant,
+                size: 48,
               ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Se necesitan al menos 2 periodos con registros para trazar la evolución.',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
-              textAlign: TextAlign.center,
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'Datos insuficientes para el gráfico',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Se necesitan al menos 2 periodos con registros para trazar la evolución.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -351,123 +352,120 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
       (i) => FlSpot(i.toDouble(), points[i].netAmount),
     );
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF112240),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Evolución de Ganancias Netas',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 220,
-            child: LineChart(
-              LineChartData(
-                gridData: const FlGridData(show: true, drawVerticalLine: false),
-                titlesData: FlTitlesData(
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(
-                            '\$${value.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10,
-                            ),
-                          ),
-                        );
-                      },
-                      reservedSize: 45,
-                    ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        int index = value.toInt();
-                        if (index >= 0 && index < points.length) {
-                          final date = points[index].date;
-                          String formatted;
-                          if (_selectedTimeframe == 1) {
-                            formatted = DateFormat('dd/MM').format(date);
-                          } else if (_selectedTimeframe == 0) {
-                            formatted = DateFormat('MMM yy', 'es').format(date);
-                          } else {
-                            formatted = DateFormat('MMM', 'es').format(date);
-                          }
-                          int interval = (points.length / 5).ceil();
-                          if (interval <= 0) interval = 1;
-                          if (index % interval == 0 ||
-                              index == points.length - 1) {
-                            return SideTitleWidget(
-                              meta: meta,
-                              child: Text(
-                                formatted,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            );
-                          }
-                        }
-                        return const SizedBox.shrink();
-                      },
-                      reservedSize: 22,
-                    ),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    color: Colors.lightBlueAccent,
-                    barWidth: 4,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: true),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: Colors.lightBlueAccent.withValues(alpha: 0.2),
-                    ),
-                  ),
-                ],
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Evolución de Ganancias Netas',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Este gráfico muestra tus ingresos reales menos tus gastos en el tiempo seleccionado.',
-            style: TextStyle(color: Colors.white54, fontSize: 11),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 220,
+              child: LineChart(
+                LineChartData(
+                  gridData: const FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                  ),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          return SideTitleWidget(
+                            meta: meta,
+                            child: Text(
+                              '\$${value.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: 10,
+                              ),
+                            ),
+                          );
+                        },
+                        reservedSize: 45,
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          int index = value.toInt();
+                          if (index >= 0 && index < points.length) {
+                            final date = points[index].date;
+                            String formatted;
+                            if (_selectedTimeframe == 1) {
+                              formatted = DateFormat('dd/MM').format(date);
+                            } else if (_selectedTimeframe == 0) {
+                              formatted = DateFormat(
+                                'MMM yy',
+                                'es',
+                              ).format(date);
+                            } else {
+                              formatted = DateFormat('MMM', 'es').format(date);
+                            }
+                            int interval = (points.length / 5).ceil();
+                            if (interval <= 0) interval = 1;
+                            if (index % interval == 0 ||
+                                index == points.length - 1) {
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  formatted,
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                          return const SizedBox.shrink();
+                        },
+                        reservedSize: 22,
+                      ),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      color: colorScheme.primary,
+                      barWidth: 4,
+                      isStrokeCapRound: true,
+                      dotData: const FlDotData(show: true),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: colorScheme.primary.withValues(alpha: 0.16),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Este gráfico muestra tus ingresos reales menos tus gastos en el tiempo seleccionado.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -493,101 +491,103 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
         ? totalExpensesVal / totalKmsVal
         : 0.0;
     final netProfitPerKm = earningsPerKm - expensesPerKm;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.indigo.shade900, Colors.blue.shade800],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.indigo.withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.directions_car, color: Colors.white, size: 24),
-              SizedBox(width: 8),
-              Text(
-                'Eficiencia de Distancia',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+    return Card(
+      color: colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.directions_car,
+                  color: colorScheme.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Eficiencia de Distancia',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 32.0, top: 4.0),
+              child: Text(
+                '$totalKmsVal km recorridos',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 32.0, top: 4.0),
-            child: Text(
-              '$totalKmsVal km recorridos',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildEfficiencyStat(
-                'Ganado por KM',
-                '\$${earningsPerKm.toStringAsFixed(2)}',
-                Colors.greenAccent,
+            const SizedBox(height: 20),
+            Wrap(
+              alignment: WrapAlignment.spaceAround,
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                _buildEfficiencyStat(
+                  'Ganado por KM',
+                  '\$${earningsPerKm.toStringAsFixed(2)}',
+                  colorScheme.primary,
+                ),
+                _buildEfficiencyStat(
+                  'Gasto por KM',
+                  '\$${expensesPerKm.toStringAsFixed(2)}',
+                  colorScheme.error,
+                ),
+                _buildEfficiencyStat(
+                  'Ganancia Neta/KM',
+                  '\$${netProfitPerKm.toStringAsFixed(2)}',
+                  netProfitPerKm >= 0
+                      ? colorScheme.secondary
+                      : colorScheme.error,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(color: colorScheme.outlineVariant),
+            const SizedBox(height: 8),
+            Text(
+              'Referencia: Calcula cuánto dinero ingresa o gastas por cada kilómetro recorrido según las jornadas del periodo.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
-              _buildEfficiencyStat(
-                'Gasto por KM',
-                '\$${expensesPerKm.toStringAsFixed(2)}',
-                Colors.orangeAccent,
-              ),
-              _buildEfficiencyStat(
-                'Ganancia Neta/KM',
-                '\$${netProfitPerKm.toStringAsFixed(2)}',
-                Colors.lightBlueAccent,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(color: Colors.white24),
-          const SizedBox(height: 8),
-          const Text(
-            'Referencia: Calcula cuánto dinero ingresa o gastas por cada kilómetro recorrido según las jornadas del periodo.',
-            style: TextStyle(color: Colors.white70, fontSize: 11),
-            textAlign: TextAlign.center,
-          ),
-        ],
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEfficiencyStat(String label, String value, Color color) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         Text(
           value,
-          style: TextStyle(
+          style: theme.textTheme.titleLarge?.copyWith(
             color: color,
-            fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          textAlign: TextAlign.center,
         ),
       ],
     );
