@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:myapp/models/expense_model.dart';
 import 'package:myapp/models/income_model.dart';
@@ -17,9 +20,103 @@ import 'package:myapp/providers/theme_provider.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/services/auth_service.dart';
 import 'package:myapp/services/firestore_service.dart';
+import 'package:myapp/theme/app_theme.dart';
+import 'package:myapp/screens/reports/advanced_reports_screen.dart';
+import 'package:myapp/widgets/scaffold_with_nav_bar.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('Primary button text meets WCAG AA contrast in both themes', () {
+    expect(
+      _contrastRatio(Colors.white, AppColors.primary),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrastRatio(Colors.white, AppColors.darkPrimary),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('Advanced report filters fit narrow screens at 2x text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final incomeProvider = IncomeProvider(null);
+    final expenseProvider = ExpenseProvider(null);
+    addTearDown(incomeProvider.dispose);
+    addTearDown(expenseProvider.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<IncomeProvider>.value(value: incomeProvider),
+          ChangeNotifierProvider<ExpenseProvider>.value(value: expenseProvider),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const AdvancedReportsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Año Actual'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Bottom navigation exposes labeled accessible destinations', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => ScaffoldWithNavBar(child: child),
+          routes: [
+            for (final route in [
+              ('/', 'Inicio'),
+              ('/incomes', 'Ingresos'),
+              ('/expenses', 'Gastos'),
+              ('/maintenance', 'Mantenimiento'),
+              ('/settings', 'Ajustes'),
+            ])
+              GoRoute(
+                path: route.$1,
+                builder: (context, state) =>
+                    Scaffold(body: Center(child: Text(route.$2))),
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final semantics = tester.ensureSemantics();
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    final labels = ['Inicio', 'Ingresos', 'Gastos', 'Mantenimiento', 'Ajustes'];
+    for (var index = 0; index < labels.length; index++) {
+      final destination = find.bySemanticsLabel(
+        RegExp('^${RegExp.escape(labels[index])}\\s+Tab ${index + 1} of 5\$'),
+      );
+      expect(destination, findsOneWidget);
+      final data = tester.getSemantics(destination).getSemanticsData();
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      expect(data.hasAction(SemanticsAction.focus), isTrue);
+      expect(data.flagsCollection.isButton, isTrue);
+    }
+    semantics.dispose();
+  });
 
   test('ThemeProvider starts with system mode', () async {
     SharedPreferences.setMockInitialValues({});
@@ -370,6 +467,14 @@ void main() {
       await firestoreService.close();
     },
   );
+}
+
+double _contrastRatio(Color foreground, Color background) {
+  final luminances = [
+    foreground.computeLuminance(),
+    background.computeLuminance(),
+  ]..sort((a, b) => b.compareTo(a));
+  return (luminances[0] + 0.05) / (luminances[1] + 0.05);
 }
 
 class _TrackingFirestoreService extends FirestoreService {

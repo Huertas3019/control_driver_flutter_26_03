@@ -177,8 +177,10 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   Widget _buildTimeframeSelector() {
     return Card(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
         children: [
           _buildFilterChip('Histórico', 0),
           _buildFilterChip('30 Días', 1),

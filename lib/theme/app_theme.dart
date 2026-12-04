@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 abstract final class AppColors {
-  static const primary = Color(0xFF0288D1);
-  static const darkPrimary = Color(0xFF039BE5);
+  static const primary = Color(0xFF006BA6);
+  static const darkPrimary = Color(0xFF0277BD);
   static const secondary = Color(0xFF81D4FA);
   static const tertiary = Color(0xFF01579B);
 
