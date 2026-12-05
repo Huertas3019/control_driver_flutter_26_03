@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myapp/models/income_model.dart';
 import 'package:myapp/services/firestore_service.dart';
 import 'package:uuid/uuid.dart';
@@ -99,7 +99,7 @@ class IncomeProvider with ChangeNotifier {
         .collectionStream(
           path: 'incomes',
           builder: (data, documentId) {
-            final doc = {if (data != null) ...data, 'id': documentId};
+            final doc = {...?data, 'id': documentId};
             return Income.fromJson(doc);
           },
           queryBuilder: (query) => query.where('userId', isEqualTo: userId),

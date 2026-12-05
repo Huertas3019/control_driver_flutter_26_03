@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myapp/models/expense_model.dart';
 import 'package:myapp/services/firestore_service.dart';
 import 'package:uuid/uuid.dart';
@@ -131,7 +131,7 @@ class ExpenseProvider with ChangeNotifier {
         .collectionStream(
           path: 'expenses',
           builder: (data, documentId) {
-            final doc = {if (data != null) ...data, 'id': documentId};
+            final doc = {...?data, 'id': documentId};
             return Expense.fromJson(doc);
           },
           queryBuilder: (query) => query.where('userId', isEqualTo: userId),

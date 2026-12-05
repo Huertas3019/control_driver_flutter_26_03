@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +21,7 @@ class ExpensesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (context.canPop()) {
@@ -394,10 +395,14 @@ class ExpensesScreen extends StatelessWidget {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        validator: (value) =>
-                            value == null || double.tryParse(value) == null
-                            ? 'Ingresa litros'
-                            : null,
+                        validator: (value) {
+                          final liters = double.tryParse(value ?? '');
+                          return liters == null ||
+                                  !liters.isFinite ||
+                                  liters < 0
+                              ? 'Ingresa litros'
+                              : null;
+                        },
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -409,10 +414,12 @@ class ExpensesScreen extends StatelessWidget {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      validator: (value) =>
-                          value == null || double.tryParse(value) == null
-                          ? 'Monto inválido'
-                          : null,
+                      validator: (value) {
+                        final amount = double.tryParse(value ?? '');
+                        return amount == null || !amount.isFinite || amount < 0
+                            ? 'Monto inválido'
+                            : null;
+                      },
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -421,10 +428,12 @@ class ExpensesScreen extends StatelessWidget {
                         labelText: 'Kilometraje',
                       ),
                       keyboardType: TextInputType.number,
-                      validator: (value) =>
-                          value == null || double.tryParse(value) == null
-                          ? 'Kilometraje inválido'
-                          : null,
+                      validator: (value) {
+                        final odometer = int.tryParse(value ?? '');
+                        return odometer == null || odometer < 0
+                            ? 'Kilometraje inválido'
+                            : null;
+                      },
                     ),
                     const SizedBox(height: 16),
                     TextFormField(

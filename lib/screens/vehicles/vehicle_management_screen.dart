@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +17,7 @@ class VehicleManagementScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (context.canPop()) {
@@ -148,10 +149,12 @@ class VehicleManagementScreen extends StatelessWidget {
                   controller: yearController,
                   decoration: const InputDecoration(labelText: 'Año'),
                   keyboardType: TextInputType.number,
-                  validator: (value) =>
-                      (value == null || int.tryParse(value) == null)
-                      ? 'Año inválido'
-                      : null,
+                  validator: (value) {
+                    final year = int.tryParse(value ?? '');
+                    return year == null || year < 1886 || year > 2100
+                        ? 'Año inválido'
+                        : null;
+                  },
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -170,10 +173,15 @@ class VehicleManagementScreen extends StatelessWidget {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  validator: (value) =>
-                      (value == null || double.tryParse(value) == null)
-                      ? 'Rendimiento inválido'
-                      : null,
+                  validator: (value) {
+                    final efficiency = double.tryParse(value ?? '');
+                    return efficiency == null ||
+                            !efficiency.isFinite ||
+                            efficiency <= 0 ||
+                            efficiency > 1000
+                        ? 'Rendimiento inválido'
+                        : null;
+                  },
                 ),
               ],
             ),

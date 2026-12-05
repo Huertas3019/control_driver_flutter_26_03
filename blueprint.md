@@ -39,7 +39,7 @@ La aplicación sigue una arquitectura limpia y en capas para la separación de i
   - Saludo personalizado en el panel de inicio usando el nombre o correo disponible en Firebase Authentication.
   - Tarjeta de perfil en Ajustes con datos de cuenta, vehículos y plataformas registrados.
 
-## Plan y Pasos para el Cambio Actual
+## Plan Inicial — Completado
 
 **Objetivo:** Personalizar el panel de inicio y facilitar la consulta del perfil y los registros del usuario sin modificar datos de Firebase/Firestore.
 
@@ -49,6 +49,19 @@ La aplicación sigue una arquitectura limpia y en capas para la separación de i
 2.  Añadir a Ajustes una tarjeta con datos disponibles de Firebase Authentication, vehículos y plataformas.
 3.  Mantener estados comprensibles para datos opcionales o listas vacías.
 4.  Ejecutar formato, pruebas y análisis con el SDK Flutter configurado en `/home/codespace/flutter-sdk`.
+
+## Estado técnico y actualización de dependencias — 2026-12-05
+
+- Flutter 3.50.1 estable y Dart 3.14.0, fijados por `.idx/dev.nix`.
+- Dependencias directas actualizadas a sus últimas versiones resolubles; se regeneró el código Freezed/JSON y se migraron los imports de Material/Cupertino a `material_ui` y `cupertino_ui`.
+- Verificación actual: 24 pruebas Flutter aprobadas, análisis sin issues, build web exitoso y auditoría npm de las pruebas locales de Firestore sin vulnerabilidades reportadas.
+- `flutter pub outdated` aún identifica 11 paquetes transitivos cuya última versión no es compatible con las restricciones de sus dependencias padres. No se forzaron overrides.
+
+### Pendiente / no verificado
+
+- Revisar compatibilidad de las reglas Firestore con datos históricos y obtener autorización antes de desplegarlas en `control-driver-flutter-26-03`. Las pruebas locales no equivalen a validar el backend real.
+- La instalación del SDK Android y ADB no terminó en este workspace; no se verificó un build APK ni una prueba en teléfono. El perfilado móvil queda pospuesto hasta disponer del SDK y un dispositivo.
+- Ejecutar la checklist de prueba real de `PROJECT_REVIEW.md` cuando haya dispositivo disponible.
 
 ## Punto 1 de Revision del Proyecto
 

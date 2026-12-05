@@ -1,5 +1,3 @@
-
-
 class Maintenance {
   final String id;
   final String userId;

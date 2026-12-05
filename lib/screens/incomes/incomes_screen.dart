@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/income_model.dart';
 import 'package:myapp/providers/income_provider.dart';
@@ -24,6 +24,7 @@ class IncomesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (context.canPop()) {
@@ -453,10 +454,12 @@ class IncomesScreen extends StatelessWidget {
                       keyboardType: TextInputType.number,
                       enabled:
                           !isEditing, // No permitir cambiar odo inicial al finalizar
-                      validator: (value) =>
-                          value == null || int.tryParse(value) == null
-                          ? 'Valor inválido'
-                          : null,
+                      validator: (value) {
+                        final odometer = int.tryParse(value ?? '');
+                        return odometer == null || odometer < 0
+                            ? 'Valor inválido'
+                            : null;
+                      },
                     ),
                     if (income == null ||
                         income.isCompleted ||

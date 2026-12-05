@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myapp/models/vehicle_model.dart';
 import 'package:myapp/services/firestore_service.dart';
 import 'package:uuid/uuid.dart';
@@ -58,7 +58,7 @@ class VehicleProvider with ChangeNotifier {
         .collectionStream(
           path: 'vehicles',
           builder: (data, documentId) {
-            final doc = {'id': documentId, if (data != null) ...data};
+            final doc = {'id': documentId, ...?data};
             return Vehicle.fromJson(doc);
           },
           queryBuilder: (query) => query.where('userId', isEqualTo: userId),

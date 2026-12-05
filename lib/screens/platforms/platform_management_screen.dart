@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/platform_model.dart';
 import 'package:myapp/providers/platform_provider.dart';
@@ -16,6 +16,7 @@ class PlatformManagementScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (context.canPop()) {

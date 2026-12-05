@@ -3,14 +3,23 @@
 { pkgs, ... }: {
   # Which nixpkgs channel to use.
   channel = "stable-26.11";
+  nixpkgs.config = {
+    allowUnfree = true;
+    android_sdk.accept_license = true;
+  };
   # Use https://search.nixos.org/packages to find packages
   packages = [
     pkgs.jdk21
     pkgs.unzip
     pkgs.flutterPackages.v3_50 # Flutter 3.50.1 / Dart 3.14.0
+    pkgs.androidenv.androidPkgs.androidsdk
+    pkgs.androidenv.androidPkgs.platform-tools
   ];
   # Sets environment variables in the workspace
-  env = {};
+  env = {
+    ANDROID_HOME = "${pkgs.androidenv.androidPkgs.androidsdk}/libexec/android-sdk";
+    ANDROID_SDK_ROOT = "${pkgs.androidenv.androidPkgs.androidsdk}/libexec/android-sdk";
+  };
   idx = {
     # Search for the extensions you want on https://open-vsx.org/ and use "publisher.id"
     extensions = [

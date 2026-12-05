@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/auth_service.dart';
@@ -58,6 +58,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           elevation: 0,
           backgroundColor: Colors.transparent,
           leading: IconButton(
+            tooltip: 'Volver',
             icon: const Icon(Icons.arrow_back),
             onPressed: () => context.pop(),
           ),

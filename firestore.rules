@@ -2,28 +2,291 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Regla general para cualquier colección
-    match /{collection}/{docId} {
-      // El usuario debe estar autenticado
-      function isSignedIn() {
-        return request.auth != null;
-      }
+    function isOwner(data) {
+      return request.auth != null
+        && data.get('userId', '') == request.auth.uid;
+    }
 
-      // El documento le pertenece al usuario
-      function isOwner() {
-        // Al leer, actualizar o borrar, comparamos con los datos existentes.
-        return resource.data.userId == request.auth.uid;
-      }
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
 
-      // El nuevo documento que se crea le pertenecerá al usuario
-      function isCreatingOwner() {
-        // Al crear, comparamos con los datos que se están enviando.
-        return request.resource.data.userId == request.auth.uid;
-      }
+    function hasOnlyFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
 
-      // Permisos
-      allow read, update, delete: if isSignedIn() && isOwner();
-      allow create: if isSignedIn() && isCreatingOwner();
+    function hasValidIdentity(data, documentId) {
+      return data.get('id', '') == documentId
+        && data.get('userId', '') == request.auth.uid;
+    }
+
+    function changedFieldsAreAllowed(newData, oldData, fields) {
+      return newData.diff(oldData).affectedKeys().hasOnly(fields);
+    }
+
+    function isNonEmptyString(value) {
+      return value is string && value.size() > 0;
+    }
+
+    function validVehicle(data, documentId) {
+      return hasRequiredFields(data, [
+          'id',
+          'userId',
+          'brand',
+          'model',
+          'year',
+          'plate',
+          'fuelEfficiency',
+          'createdAt'
+        ])
+        && hasValidIdentity(data, documentId)
+        && isNonEmptyString(data.brand)
+        && isNonEmptyString(data.model)
+        && data.year is int
+        && data.year >= 1886
+        && data.year <= 2100
+        && isNonEmptyString(data.plate)
+        && data.fuelEfficiency is number
+        && data.fuelEfficiency > 0
+        && data.fuelEfficiency <= 1000
+        && (data.get('nickname', null) == null
+          || data.get('nickname', null) is string)
+        && data.createdAt is timestamp;
+    }
+
+    function validIncome(data, documentId) {
+      return hasRequiredFields(data, [
+          'id',
+          'userId',
+          'vehicleId',
+          'date',
+          'platform',
+          'initialOdometer',
+          'isCompleted'
+        ])
+        && hasValidIdentity(data, documentId)
+        && isNonEmptyString(data.vehicleId)
+        && data.date is timestamp
+        && isNonEmptyString(data.platform)
+        && data.initialOdometer is int
+        && data.initialOdometer >= 0
+        && (data.get('finalOdometer', null) == null
+          || (data.get('finalOdometer', null) is int
+            && data.get('finalOdometer', null) >= data.initialOdometer))
+        && (data.get('subtotalEarning', null) == null
+          || data.get('subtotalEarning', null) is number)
+        && data.get('extraEarning', 0) is number
+        && data.get('fuelCostForDay', 0) is number
+        && data.get('fuelCostForDay', 0) >= 0
+        && data.get('kilometersDriven', 0) is int
+        && data.get('kilometersDriven', 0) >= 0
+        && data.get('totalEarning', 0) is number
+        && data.get('isCompleted', false) is bool
+        && (!data.get('isCompleted', false)
+          || (data.get('finalOdometer', null) is int
+            && data.get('subtotalEarning', null) is number
+            && data.get('finalOdometer', null) > data.initialOdometer));
+    }
+
+    function validExpense(data, documentId) {
+      return hasRequiredFields(data, [
+          'id',
+          'userId',
+          'vehicleId',
+          'date',
+          'type',
+          'amount',
+          'odometer',
+          'category'
+        ])
+        && hasValidIdentity(data, documentId)
+        && isNonEmptyString(data.vehicleId)
+        && data.date is timestamp
+        && data.get('type', '') in [
+          'nafta',
+          'mantenimiento',
+          'seguro',
+          'impuestos',
+          'otros'
+        ]
+        && data.amount is number
+        && data.amount >= 0
+        && data.odometer is int
+        && data.odometer >= 0
+        && isNonEmptyString(data.category)
+        && (data.get('description', null) == null
+          || data.get('description', null) is string)
+        && (data.get('liters', 0) is number)
+        && data.get('liters', 0) >= 0
+        && (data.get('pricePerLiter', 0) is number)
+        && data.get('pricePerLiter', 0) >= 0
+        && data.get('isCash', false) is bool;
+    }
+
+    function validPlatform(data, documentId) {
+      return hasRequiredFields(data, ['id', 'userId', 'name'])
+        && hasValidIdentity(data, documentId)
+        && isNonEmptyString(data.name);
+    }
+
+    function validMaintenance(data, documentId) {
+      return hasRequiredFields(data, [
+          'id',
+          'userId',
+          'vehicleId',
+          'description',
+          'lastMaintenanceKm',
+          'intervalKm'
+        ])
+        && hasValidIdentity(data, documentId)
+        && isNonEmptyString(data.vehicleId)
+        && isNonEmptyString(data.description)
+        && data.lastMaintenanceKm is int
+        && data.lastMaintenanceKm >= 0
+        && data.intervalKm is int
+        && data.intervalKm > 0;
+    }
+
+    match /vehicles/{documentId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data)
+        && hasOnlyFields(request.resource.data, [
+          'id',
+          'userId',
+          'brand',
+          'model',
+          'year',
+          'plate',
+          'fuelEfficiency',
+          'nickname',
+          'createdAt'
+        ])
+        && validVehicle(request.resource.data, documentId);
+      allow update: if isOwner(resource.data)
+        && isOwner(request.resource.data)
+        && validVehicle(request.resource.data, documentId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && changedFieldsAreAllowed(request.resource.data, resource.data, [
+          'id',
+          'brand',
+          'model',
+          'year',
+          'plate',
+          'fuelEfficiency',
+          'nickname'
+        ]);
+    }
+
+    match /incomes/{documentId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data)
+        && hasOnlyFields(request.resource.data, [
+          'id',
+          'userId',
+          'vehicleId',
+          'date',
+          'platform',
+          'initialOdometer',
+          'finalOdometer',
+          'subtotalEarning',
+          'extraEarning',
+          'fuelCostForDay',
+          'kilometersDriven',
+          'totalEarning',
+          'isCompleted'
+        ])
+        && validIncome(request.resource.data, documentId);
+      allow update: if isOwner(resource.data)
+        && isOwner(request.resource.data)
+        && validIncome(request.resource.data, documentId)
+        && changedFieldsAreAllowed(request.resource.data, resource.data, [
+          'id',
+          'vehicleId',
+          'date',
+          'platform',
+          'initialOdometer',
+          'finalOdometer',
+          'subtotalEarning',
+          'extraEarning',
+          'fuelCostForDay',
+          'kilometersDriven',
+          'totalEarning',
+          'isCompleted'
+        ]);
+    }
+
+    match /expenses/{documentId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data)
+        && hasOnlyFields(request.resource.data, [
+          'id',
+          'userId',
+          'vehicleId',
+          'date',
+          'type',
+          'amount',
+          'odometer',
+          'description',
+          'liters',
+          'pricePerLiter',
+          'isCash',
+          'category'
+        ])
+        && validExpense(request.resource.data, documentId);
+      allow update: if isOwner(resource.data)
+        && isOwner(request.resource.data)
+        && validExpense(request.resource.data, documentId)
+        && changedFieldsAreAllowed(request.resource.data, resource.data, [
+          'id',
+          'vehicleId',
+          'date',
+          'type',
+          'amount',
+          'odometer',
+          'description',
+          'liters',
+          'pricePerLiter',
+          'isCash',
+          'category'
+        ]);
+    }
+
+    match /platforms/{documentId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data)
+        && hasOnlyFields(request.resource.data, ['id', 'userId', 'name'])
+        && validPlatform(request.resource.data, documentId);
+      allow update: if isOwner(resource.data)
+        && isOwner(request.resource.data)
+        && validPlatform(request.resource.data, documentId)
+        && changedFieldsAreAllowed(request.resource.data, resource.data, [
+          'id',
+          'name'
+        ]);
+    }
+
+    match /maintenances/{documentId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data)
+        && hasOnlyFields(request.resource.data, [
+          'id',
+          'userId',
+          'vehicleId',
+          'description',
+          'lastMaintenanceKm',
+          'intervalKm'
+        ])
+        && validMaintenance(request.resource.data, documentId);
+      allow update: if isOwner(resource.data)
+        && isOwner(request.resource.data)
+        && validMaintenance(request.resource.data, documentId)
+        && changedFieldsAreAllowed(request.resource.data, resource.data, [
+          'id',
+          'vehicleId',
+          'description',
+          'lastMaintenanceKm',
+          'intervalKm'
+        ]);
     }
   }
 }

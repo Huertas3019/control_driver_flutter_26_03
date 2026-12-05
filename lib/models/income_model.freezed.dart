@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'income_model.dart';
@@ -9,6 +9,7 @@ part of 'income_model.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $IncomeCopyWith<Income> get copyWith => _$IncomeCopyWithImpl<Income>(this as Inc
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Income&&(identical(other.id, id) || other.id == id)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.date, date) || other.date == date)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.initialOdometer, initialOdometer) || other.initialOdometer == initialOdometer)&&(identical(other.finalOdometer, finalOdometer) || other.finalOdometer == finalOdometer)&&(identical(other.subtotalEarning, subtotalEarning) || other.subtotalEarning == subtotalEarning)&&(identical(other.extraEarning, extraEarning) || other.extraEarning == extraEarning)&&(identical(other.fuelCostForDay, fuelCostForDay) || other.fuelCostForDay == fuelCostForDay)&&(identical(other.kilometersDriven, kilometersDriven) || other.kilometersDriven == kilometersDriven)&&(identical(other.totalEarning, totalEarning) || other.totalEarning == totalEarning)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted));
+  final _this = this as Income;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Income&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.vehicleId, _this.vehicleId) || other.vehicleId == _this.vehicleId)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.initialOdometer, _this.initialOdometer) || other.initialOdometer == _this.initialOdometer)&&(identical(other.finalOdometer, _this.finalOdometer) || other.finalOdometer == _this.finalOdometer)&&(identical(other.subtotalEarning, _this.subtotalEarning) || other.subtotalEarning == _this.subtotalEarning)&&(identical(other.extraEarning, _this.extraEarning) || other.extraEarning == _this.extraEarning)&&(identical(other.fuelCostForDay, _this.fuelCostForDay) || other.fuelCostForDay == _this.fuelCostForDay)&&(identical(other.kilometersDriven, _this.kilometersDriven) || other.kilometersDriven == _this.kilometersDriven)&&(identical(other.totalEarning, _this.totalEarning) || other.totalEarning == _this.totalEarning)&&(identical(other.isCompleted, _this.isCompleted) || other.isCompleted == _this.isCompleted));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,vehicleId,userId,date,platform,initialOdometer,finalOdometer,subtotalEarning,extraEarning,fuelCostForDay,kilometersDriven,totalEarning,isCompleted);
+int get hashCode {
+  final _this = this as Income;
+  return Object.hash(runtimeType,_this.id,_this.vehicleId,_this.userId,_this.date,_this.platform,_this.initialOdometer,_this.finalOdometer,_this.subtotalEarning,_this.extraEarning,_this.fuelCostForDay,_this.kilometersDriven,_this.totalEarning,_this.isCompleted);
+}
 
 @override
 String toString() {
-  return 'Income(id: $id, vehicleId: $vehicleId, userId: $userId, date: $date, platform: $platform, initialOdometer: $initialOdometer, finalOdometer: $finalOdometer, subtotalEarning: $subtotalEarning, extraEarning: $extraEarning, fuelCostForDay: $fuelCostForDay, kilometersDriven: $kilometersDriven, totalEarning: $totalEarning, isCompleted: $isCompleted)';
+  final _this = this as Income;
+  return 'Income(id: ${_this.id}, vehicleId: ${_this.vehicleId}, userId: ${_this.userId}, date: ${_this.date}, platform: ${_this.platform}, initialOdometer: ${_this.initialOdometer}, finalOdometer: ${_this.finalOdometer}, subtotalEarning: ${_this.subtotalEarning}, extraEarning: ${_this.extraEarning}, fuelCostForDay: ${_this.fuelCostForDay}, kilometersDriven: ${_this.kilometersDriven}, totalEarning: ${_this.totalEarning}, isCompleted: ${_this.isCompleted})';
 }
 
 
@@ -66,7 +72,7 @@ class _$IncomeCopyWithImpl<$Res>
 /// Create a copy of Income
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? vehicleId = null,Object? userId = null,Object? date = null,Object? platform = null,Object? initialOdometer = null,Object? finalOdometer = freezed,Object? subtotalEarning = freezed,Object? extraEarning = freezed,Object? fuelCostForDay = null,Object? kilometersDriven = null,Object? totalEarning = null,Object? isCompleted = null,}) {
-  return _then(_self.copyWith(
+  return _then(Income(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,vehicleId: null == vehicleId ? _self.vehicleId : vehicleId // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -251,16 +257,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Income&&(identical(other.id, id) || other.id == id)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.date, date) || other.date == date)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.initialOdometer, initialOdometer) || other.initialOdometer == initialOdometer)&&(identical(other.finalOdometer, finalOdometer) || other.finalOdometer == finalOdometer)&&(identical(other.subtotalEarning, subtotalEarning) || other.subtotalEarning == subtotalEarning)&&(identical(other.extraEarning, extraEarning) || other.extraEarning == extraEarning)&&(identical(other.fuelCostForDay, fuelCostForDay) || other.fuelCostForDay == fuelCostForDay)&&(identical(other.kilometersDriven, kilometersDriven) || other.kilometersDriven == kilometersDriven)&&(identical(other.totalEarning, totalEarning) || other.totalEarning == totalEarning)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Income&&(identical(other.id, id) || other.id == id)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.date, date) || other.date == date)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.initialOdometer, initialOdometer) || other.initialOdometer == initialOdometer)&&(identical(other.finalOdometer, finalOdometer) || other.finalOdometer == finalOdometer)&&(identical(other.subtotalEarning, subtotalEarning) || other.subtotalEarning == subtotalEarning)&&(identical(other.extraEarning, extraEarning) || other.extraEarning == extraEarning)&&(identical(other.fuelCostForDay, fuelCostForDay) || other.fuelCostForDay == fuelCostForDay)&&(identical(other.kilometersDriven, kilometersDriven) || other.kilometersDriven == kilometersDriven)&&(identical(other.totalEarning, totalEarning) || other.totalEarning == totalEarning)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,vehicleId,userId,date,platform,initialOdometer,finalOdometer,subtotalEarning,extraEarning,fuelCostForDay,kilometersDriven,totalEarning,isCompleted);
+int get hashCode {
+    return Object.hash(runtimeType,id,vehicleId,userId,date,platform,initialOdometer,finalOdometer,subtotalEarning,extraEarning,fuelCostForDay,kilometersDriven,totalEarning,isCompleted);
+}
 
 @override
 String toString() {
-  return 'Income(id: $id, vehicleId: $vehicleId, userId: $userId, date: $date, platform: $platform, initialOdometer: $initialOdometer, finalOdometer: $finalOdometer, subtotalEarning: $subtotalEarning, extraEarning: $extraEarning, fuelCostForDay: $fuelCostForDay, kilometersDriven: $kilometersDriven, totalEarning: $totalEarning, isCompleted: $isCompleted)';
+    return 'Income(id: $id, vehicleId: $vehicleId, userId: $userId, date: $date, platform: $platform, initialOdometer: $initialOdometer, finalOdometer: $finalOdometer, subtotalEarning: $subtotalEarning, extraEarning: $extraEarning, fuelCostForDay: $fuelCostForDay, kilometersDriven: $kilometersDriven, totalEarning: $totalEarning, isCompleted: $isCompleted)';
 }
 
 

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myapp/models/platform_model.dart';
 import 'package:myapp/services/firestore_service.dart';
 import 'dart:developer' as developer; // Import for logging
@@ -65,7 +65,7 @@ class PlatformProvider with ChangeNotifier {
         .collectionStream(
           path: 'platforms',
           builder: (data, documentId) {
-            final doc = {if (data != null) ...data, 'id': documentId};
+            final doc = {...?data, 'id': documentId};
             developer.log(
               'Building platform from doc: $doc',
               name: 'PlatformProvider',

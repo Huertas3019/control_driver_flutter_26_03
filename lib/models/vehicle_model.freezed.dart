@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'vehicle_model.dart';
@@ -9,14 +9,14 @@ part of 'vehicle_model.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
 /// @nodoc
 mixin _$Vehicle {
 
- String? get id; String get userId; String get brand; String get model; int get year; String get plate; double get fuelEfficiency;// In km per liter
- String? get nickname;@JsonKey(fromJson: _timestampFromJson, toJson: _timestampToJson) Timestamp get createdAt;
+ String? get id; String get userId; String get brand; String get model; int get year; String get plate; double get fuelEfficiency; String? get nickname;@JsonKey(fromJson: _timestampFromJson, toJson: _timestampToJson) Timestamp get createdAt;
 /// Create a copy of Vehicle
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,21 @@ $VehicleCopyWith<Vehicle> get copyWith => _$VehicleCopyWithImpl<Vehicle>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Vehicle&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.brand, brand) || other.brand == brand)&&(identical(other.model, model) || other.model == model)&&(identical(other.year, year) || other.year == year)&&(identical(other.plate, plate) || other.plate == plate)&&(identical(other.fuelEfficiency, fuelEfficiency) || other.fuelEfficiency == fuelEfficiency)&&(identical(other.nickname, nickname) || other.nickname == nickname)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  final _this = this as Vehicle;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Vehicle&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.brand, _this.brand) || other.brand == _this.brand)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.year, _this.year) || other.year == _this.year)&&(identical(other.plate, _this.plate) || other.plate == _this.plate)&&(identical(other.fuelEfficiency, _this.fuelEfficiency) || other.fuelEfficiency == _this.fuelEfficiency)&&(identical(other.nickname, _this.nickname) || other.nickname == _this.nickname)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,brand,model,year,plate,fuelEfficiency,nickname,createdAt);
+int get hashCode {
+  final _this = this as Vehicle;
+  return Object.hash(runtimeType,_this.id,_this.userId,_this.brand,_this.model,_this.year,_this.plate,_this.fuelEfficiency,_this.nickname,_this.createdAt);
+}
 
 @override
 String toString() {
-  return 'Vehicle(id: $id, userId: $userId, brand: $brand, model: $model, year: $year, plate: $plate, fuelEfficiency: $fuelEfficiency, nickname: $nickname, createdAt: $createdAt)';
+  final _this = this as Vehicle;
+  return 'Vehicle(id: ${_this.id}, userId: ${_this.userId}, brand: ${_this.brand}, model: ${_this.model}, year: ${_this.year}, plate: ${_this.plate}, fuelEfficiency: ${_this.fuelEfficiency}, nickname: ${_this.nickname}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -67,7 +72,7 @@ class _$VehicleCopyWithImpl<$Res>
 /// Create a copy of Vehicle
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? userId = null,Object? brand = null,Object? model = null,Object? year = null,Object? plate = null,Object? fuelEfficiency = null,Object? nickname = freezed,Object? createdAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(Vehicle(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as String,brand: null == brand ? _self.brand : brand // ignore: cast_nullable_to_non_nullable
@@ -228,7 +233,6 @@ class _Vehicle implements Vehicle {
 @override final  int year;
 @override final  String plate;
 @override final  double fuelEfficiency;
-// In km per liter
 @override final  String? nickname;
 @override@JsonKey(fromJson: _timestampFromJson, toJson: _timestampToJson) final  Timestamp createdAt;
 
@@ -245,16 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Vehicle&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.brand, brand) || other.brand == brand)&&(identical(other.model, model) || other.model == model)&&(identical(other.year, year) || other.year == year)&&(identical(other.plate, plate) || other.plate == plate)&&(identical(other.fuelEfficiency, fuelEfficiency) || other.fuelEfficiency == fuelEfficiency)&&(identical(other.nickname, nickname) || other.nickname == nickname)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Vehicle&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.brand, brand) || other.brand == brand)&&(identical(other.model, model) || other.model == model)&&(identical(other.year, year) || other.year == year)&&(identical(other.plate, plate) || other.plate == plate)&&(identical(other.fuelEfficiency, fuelEfficiency) || other.fuelEfficiency == fuelEfficiency)&&(identical(other.nickname, nickname) || other.nickname == nickname)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,brand,model,year,plate,fuelEfficiency,nickname,createdAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,userId,brand,model,year,plate,fuelEfficiency,nickname,createdAt);
+}
 
 @override
 String toString() {
-  return 'Vehicle(id: $id, userId: $userId, brand: $brand, model: $model, year: $year, plate: $plate, fuelEfficiency: $fuelEfficiency, nickname: $nickname, createdAt: $createdAt)';
+    return 'Vehicle(id: $id, userId: $userId, brand: $brand, model: $model, year: $year, plate: $plate, fuelEfficiency: $fuelEfficiency, nickname: $nickname, createdAt: $createdAt)';
 }
 
 

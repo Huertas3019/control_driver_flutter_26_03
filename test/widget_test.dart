@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +21,7 @@ import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/services/auth_service.dart';
 import 'package:myapp/services/firestore_service.dart';
 import 'package:myapp/theme/app_theme.dart';
+import 'package:myapp/screens/maintenance/maintenance_screen.dart';
 import 'package:myapp/screens/reports/advanced_reports_screen.dart';
 import 'package:myapp/widgets/scaffold_with_nav_bar.dart';
 
@@ -116,6 +117,89 @@ void main() {
       expect(data.flagsCollection.isButton, isTrue);
     }
     semantics.dispose();
+  });
+
+  testWidgets('Maintenance screen can return home from both entry paths', (
+    tester,
+  ) async {
+    final vehicle = Vehicle(
+      id: 'vehicle-1',
+      userId: 'user-1',
+      brand: 'Toyota',
+      model: 'Corolla',
+      year: 2020,
+      plate: 'ABC123',
+      fuelEfficiency: 12,
+      createdAt: Timestamp.fromDate(DateTime(2020)),
+    );
+    final maintenanceProvider = MaintenanceProvider(null);
+    final vehicleProvider = VehicleProvider(null, initialVehicles: [vehicle]);
+    addTearDown(maintenanceProvider.dispose);
+    addTearDown(vehicleProvider.dispose);
+
+    final router = GoRouter(
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => ScaffoldWithNavBar(child: child),
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => context.push('/maintenance'),
+                    child: const Text('Abrir mantenimiento'),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/maintenance',
+              builder: (context, state) => const MaintenanceScreen(),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MaintenanceProvider>.value(
+            value: maintenanceProvider,
+          ),
+          ChangeNotifierProvider<VehicleProvider>.value(value: vehicleProvider),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mantenimiento'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Selecciona un vehículo en Inicio primero.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Volver'), findsOneWidget);
+
+    vehicleProvider.setSelectedVehicleId('vehicle-1');
+    await tester.pumpAndSettle();
+    expect(find.text('No hay mantenimientos registrados.'), findsOneWidget);
+    expect(find.byTooltip('Volver'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir mantenimiento'), findsOneWidget);
+
+    await tester.tap(find.text('Abrir mantenimiento'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Volver'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir mantenimiento'), findsOneWidget);
   });
 
   test('ThemeProvider starts with system mode', () async {

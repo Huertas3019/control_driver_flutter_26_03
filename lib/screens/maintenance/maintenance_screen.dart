@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/providers/maintenance_provider.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
@@ -22,7 +23,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
 
     if (selectedVehicleId == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Mantenimiento')),
+        appBar: AppBar(
+          leading: _buildBackButton(context),
+          title: const Text('Mantenimiento'),
+        ),
         body: const Center(
           child: Text('Selecciona un vehículo en Inicio primero.'),
         ),
@@ -34,7 +38,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mantenimiento')),
+      appBar: AppBar(
+        leading: _buildBackButton(context),
+        title: const Text('Mantenimiento'),
+      ),
       body: maintenanceProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : maintenances.isEmpty
@@ -132,6 +139,20 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     );
   }
 
+  Widget _buildBackButton(BuildContext context) {
+    return IconButton(
+      tooltip: 'Volver',
+      icon: const Icon(Icons.arrow_back),
+      onPressed: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/');
+        }
+      },
+    );
+  }
+
   Future<void> _markCompleted(
     BuildContext context,
     Maintenance m,
@@ -171,19 +192,24 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       ),
     );
 
-    if (confirmed == true && kmController.text.isNotEmpty) {
+    if (confirmed == true && context.mounted) {
       final newKm = int.tryParse(kmController.text);
-      if (newKm != null) {
-        final updatedM = Maintenance(
-          id: m.id,
-          userId: m.userId,
-          vehicleId: m.vehicleId,
-          description: m.description,
-          lastMaintenanceKm: newKm,
-          intervalKm: m.intervalKm,
+      if (newKm == null || newKm < 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ingresa un kilometraje válido.')),
         );
-        await mp.updateMaintenance(updatedM);
+        return;
       }
+
+      final updatedM = Maintenance(
+        id: m.id,
+        userId: m.userId,
+        vehicleId: m.vehicleId,
+        description: m.description,
+        lastMaintenanceKm: newKm,
+        intervalKm: m.intervalKm,
+      );
+      await mp.updateMaintenance(updatedM);
     }
   }
 
@@ -213,7 +239,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   labelText: 'Descripción (Ej. Aceite)',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v!.isEmpty ? 'Requerido' : null,
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Requerido' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -223,7 +250,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   labelText: 'Intervalo en km (Ej. 3000)',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v!.isEmpty ? 'Requerido' : null,
+                validator: (value) {
+                  final interval = int.tryParse(value ?? '');
+                  return interval == null || interval <= 0
+                      ? 'Intervalo inválido'
+                      : null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -233,7 +265,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   labelText: 'Último cambio (km)',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v!.isEmpty ? 'Requerido' : null,
+                validator: (value) {
+                  final kilometers = int.tryParse(value ?? '');
+                  return kilometers == null || kilometers < 0
+                      ? 'Kilometraje inválido'
+                      : null;
+                },
               ),
             ],
           ),
@@ -295,7 +332,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   labelText: 'Descripción (Ej. Aceite)',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v!.isEmpty ? 'Requerido' : null,
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Requerido' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -305,7 +343,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   labelText: 'Intervalo en km (Ej. 3000)',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v!.isEmpty ? 'Requerido' : null,
+                validator: (value) {
+                  final interval = int.tryParse(value ?? '');
+                  return interval == null || interval <= 0
+                      ? 'Intervalo inválido'
+                      : null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -315,7 +358,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   labelText: 'Último cambio (km)',
                   border: OutlineInputBorder(),
                 ),
-                validator: (v) => v!.isEmpty ? 'Requerido' : null,
+                validator: (value) {
+                  final kilometers = int.tryParse(value ?? '');
+                  return kilometers == null || kilometers < 0
+                      ? 'Kilometraje inválido'
+                      : null;
+                },
               ),
             ],
           ),
