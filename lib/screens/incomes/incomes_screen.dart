@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:myapp/models/income_model.dart';
+import 'package:myapp/models/vehicle_model.dart';
 import 'package:myapp/providers/income_provider.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/providers/platform_provider.dart';
@@ -9,13 +10,64 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+enum IncomeDialogMode { start, editActive, complete, editCompleted }
+
 class IncomesScreen extends StatelessWidget {
   const IncomesScreen({super.key});
+
+  static Future<void> showIncomeDialog(
+    BuildContext context,
+    IncomeProvider provider, {
+    Income? income,
+    IncomeDialogMode? mode,
+  }) {
+    final resolvedMode =
+        mode ??
+        (income == null
+            ? IncomeDialogMode.start
+            : (income.isCompleted
+                  ? IncomeDialogMode.editCompleted
+                  : IncomeDialogMode.complete));
+
+    return showDialog<void>(
+      context: context,
+      builder: (_) => _IncomeFormDialog(
+        provider: provider,
+        income: income,
+        mode: resolvedMode,
+      ),
+    );
+  }
+
+  Future<void> _selectMonth(
+    BuildContext context,
+    IncomeProvider incomeProvider,
+  ) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: incomeProvider.selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2101),
+      helpText: 'Seleccionar Mes',
+    );
+    if (picked != null && context.mounted) {
+      incomeProvider.updateFilter(picked);
+      context.read<ExpenseProvider>().updateFilter(picked);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final incomeProvider = context.watch<IncomeProvider>();
-    final incomes = incomeProvider.filteredIncomes;
+    final filteredIncomes = incomeProvider.filteredIncomes;
+    final activeIncome = incomeProvider.activeIncome;
+    final hasCrossMonthActive =
+        activeIncome != null &&
+        !filteredIncomes.any((i) => i.id == activeIncome.id);
+    final incomes = hasCrossMonthActive
+        ? <Income>[activeIncome, ...filteredIncomes]
+        : filteredIncomes;
+
     final monthName = DateFormat(
       'MMMM yyyy',
       'es',
@@ -46,6 +98,13 @@ class IncomesScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Cambiar Mes',
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () => _selectMonth(context, incomeProvider),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -70,6 +129,10 @@ class IncomesScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final income = incomes[index];
                       final isCompleted = income.isCompleted;
+                      final isFromOtherMonth =
+                          !isCompleted &&
+                          hasCrossMonthActive &&
+                          index == 0;
                       final colorScheme = Theme.of(context).colorScheme;
                       return Card(
                         margin: const EdgeInsets.symmetric(
@@ -116,7 +179,7 @@ class IncomesScreen extends StatelessWidget {
                               Text(
                                 '${income.date.day}/${income.date.month}/${income.date.year}',
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: colorScheme.primary,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                 ),
@@ -134,9 +197,7 @@ class IncomesScreen extends StatelessWidget {
                                 Text(
                                   'Neto: \$${income.totalEarning.toStringAsFixed(2)}',
                                   style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: colorScheme.primary,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
@@ -159,7 +220,9 @@ class IncomesScreen extends StatelessWidget {
                                 ),
                               ] else ...[
                                 Text(
-                                  'En curso',
+                                  isFromOtherMonth
+                                      ? 'En curso (iniciada en otro mes)'
+                                      : 'En curso',
                                   style: TextStyle(
                                     color: colorScheme.onSecondaryContainer,
                                     fontWeight: FontWeight.w600,
@@ -177,63 +240,109 @@ class IncomesScreen extends StatelessWidget {
                               ],
                             ],
                           ),
-                          trailing: PopupMenuButton<String>(
-                            tooltip: 'Opciones de jornada',
-                            icon: const Icon(Icons.more_vert),
-                            onSelected: (value) {
-                              if (value == 'edit') {
-                                _showIncomeDialog(
-                                  context,
-                                  incomeProvider,
-                                  income: income,
-                                );
-                              } else if (value == 'delete') {
-                                _confirmDelete(context, incomeProvider, income);
-                              }
-                            },
-                            itemBuilder: (context) => [
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               if (!isCompleted)
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: ListTile(
-                                    leading: Icon(
-                                      Icons.flag_rounded,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.tertiary,
+                                IconButton(
+                                  tooltip: 'Editar jornada iniciada',
+                                  icon: Icon(
+                                    Icons.edit_outlined,
+                                    color: colorScheme.primary,
+                                  ),
+                                  onPressed: () => showIncomeDialog(
+                                    context,
+                                    incomeProvider,
+                                    income: income,
+                                    mode: IncomeDialogMode.editActive,
+                                  ),
+                                ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Opciones de jornada',
+                                icon: const Icon(Icons.more_vert),
+                                onSelected: (value) {
+                                  if (value == 'complete') {
+                                    showIncomeDialog(
+                                      context,
+                                      incomeProvider,
+                                      income: income,
+                                      mode: IncomeDialogMode.complete,
+                                    );
+                                  } else if (value == 'edit_active') {
+                                    showIncomeDialog(
+                                      context,
+                                      incomeProvider,
+                                      income: income,
+                                      mode: IncomeDialogMode.editActive,
+                                    );
+                                  } else if (value == 'edit') {
+                                    showIncomeDialog(
+                                      context,
+                                      incomeProvider,
+                                      income: income,
+                                      mode: IncomeDialogMode.editCompleted,
+                                    );
+                                  } else if (value == 'delete') {
+                                    _confirmDelete(
+                                      context,
+                                      incomeProvider,
+                                      income,
+                                    );
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  if (!isCompleted) ...[
+                                    PopupMenuItem(
+                                      value: 'complete',
+                                      child: ListTile(
+                                        leading: Icon(
+                                          Icons.flag_rounded,
+                                          color: colorScheme.tertiary,
+                                        ),
+                                        title: const Text('Finalizar Jornada'),
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                      ),
                                     ),
-                                    title: Text('Finalizar Jornada'),
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              if (isCompleted)
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: ListTile(
-                                    leading: Icon(
-                                      Icons.edit_rounded,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
+                                    PopupMenuItem(
+                                      value: 'edit_active',
+                                      child: ListTile(
+                                        leading: Icon(
+                                          Icons.edit_rounded,
+                                          color: colorScheme.primary,
+                                        ),
+                                        title: const Text('Editar'),
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                      ),
                                     ),
-                                    title: Text('Editar'),
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
+                                  ],
+                                  if (isCompleted)
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: ListTile(
+                                        leading: Icon(
+                                          Icons.edit_rounded,
+                                          color: colorScheme.primary,
+                                        ),
+                                        title: const Text('Editar'),
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                      ),
+                                    ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: ListTile(
+                                      leading: Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: colorScheme.error,
+                                      ),
+                                      title: const Text('Eliminar'),
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
                                   ),
-                                ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: ListTile(
-                                  leading: Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                  title: const Text('Eliminar'),
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  onTap: () => Navigator.of(context).pop(),
-                                ),
+                                ],
                               ),
                             ],
                           ),
@@ -246,13 +355,10 @@ class IncomesScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          final hasActive = incomeProvider.filteredIncomes.any(
-            (i) => !i.isCompleted,
-          );
-          if (hasActive) {
+          if (incomeProvider.activeIncome != null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
+                content: const Text(
                   'Ya tienes una jornada en curso. Finalízala antes de iniciar otra.',
                 ),
                 backgroundColor: Theme.of(context).colorScheme.tertiary,
@@ -260,7 +366,11 @@ class IncomesScreen extends StatelessWidget {
             );
             return;
           }
-          _showIncomeDialog(context, incomeProvider);
+          showIncomeDialog(
+            context,
+            incomeProvider,
+            mode: IncomeDialogMode.start,
+          );
         },
         tooltip: 'Agregar jornada',
         child: const Icon(Icons.add),
@@ -273,16 +383,16 @@ class IncomesScreen extends StatelessWidget {
     IncomeProvider provider,
     Income income,
   ) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Confirmar eliminación'),
         content: const Text(
           '¿Estás seguro de que deseas eliminar este ingreso? Esta acción no se puede deshacer.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
@@ -293,7 +403,13 @@ class IncomesScreen extends StatelessWidget {
             onPressed: () async {
               try {
                 await provider.deleteIncome(income);
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
               } catch (_) {
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -305,9 +421,6 @@ class IncomesScreen extends StatelessWidget {
                   ),
                 );
               }
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
             },
             child: const Text('Eliminar'),
           ),
@@ -315,390 +428,442 @@ class IncomesScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _showIncomeDialog(
-    BuildContext context,
-    IncomeProvider provider, {
-    Income? income,
-  }) {
-    final formKey = GlobalKey<FormState>();
-    final isEditing = income != null;
-    final isCompleting = isEditing && !income.isCompleted;
+class _IncomeFormDialog extends StatefulWidget {
+  const _IncomeFormDialog({
+    required this.provider,
+    required this.mode,
+    this.income,
+  });
 
-    final initialOdometerCtrl = TextEditingController(
-      text: income?.initialOdometer.toString(),
-    );
-    final finalOdometerCtrl = TextEditingController(
-      text: isCompleting ? '' : income?.finalOdometer?.toString(),
-    );
-    final subtotalCtrl = TextEditingController(
-      text: isCompleting ? '' : income?.subtotalEarning?.toString(),
-    );
-    final extraEarningCtrl = TextEditingController(
-      text: income?.extraEarning?.toString(),
-    );
-    String? selectedPlatform = income?.platform;
+  final IncomeProvider provider;
+  final Income? income;
+  final IncomeDialogMode mode;
 
-    final vehicleProvider = Provider.of<VehicleProvider>(
-      context,
-      listen: false,
+  @override
+  State<_IncomeFormDialog> createState() => _IncomeFormDialogState();
+}
+
+class _IncomeFormDialogState extends State<_IncomeFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _initialOdometerCtrl;
+  late final TextEditingController _finalOdometerCtrl;
+  late final TextEditingController _subtotalCtrl;
+  late final TextEditingController _extraEarningCtrl;
+  late DateTime _selectedDate;
+  String? _selectedPlatform;
+
+  bool get _isCompleting => widget.mode == IncomeDialogMode.complete;
+  bool get _requiresCompletionFields =>
+      widget.mode == IncomeDialogMode.complete ||
+      widget.mode == IncomeDialogMode.editCompleted;
+  bool get _canEditStartFields =>
+      widget.mode == IncomeDialogMode.start ||
+      widget.mode == IncomeDialogMode.editActive ||
+      widget.mode == IncomeDialogMode.editCompleted;
+
+  @override
+  void initState() {
+    super.initState();
+    final income = widget.income;
+    _initialOdometerCtrl = TextEditingController(
+      text: income?.initialOdometer.toString() ?? '',
     );
-    final selectedVehicle = vehicleProvider.selectedVehicle;
-    final vehicleId = selectedVehicle?.id;
-    final expenseProvider = Provider.of<ExpenseProvider>(
-      context,
-      listen: false,
+    _finalOdometerCtrl = TextEditingController(
+      text: _isCompleting ? '' : (income?.finalOdometer?.toString() ?? ''),
+    );
+    _subtotalCtrl = TextEditingController(
+      text: _isCompleting ? '' : (income?.subtotalEarning?.toString() ?? ''),
+    );
+    _extraEarningCtrl = TextEditingController(
+      text: income?.extraEarning != null && income!.extraEarning != 0
+          ? income.extraEarning.toString()
+          : (_isCompleting ? '' : (income?.extraEarning?.toString() ?? '')),
+    );
+    _selectedDate = income?.date ?? DateTime.now();
+    _selectedPlatform = income?.platform;
+  }
+
+  @override
+  void dispose() {
+    _initialOdometerCtrl.dispose();
+    _finalOdometerCtrl.dispose();
+    _subtotalCtrl.dispose();
+    _extraEarningCtrl.dispose();
+    super.dispose();
+  }
+
+  String get _dialogTitle {
+    switch (widget.mode) {
+      case IncomeDialogMode.start:
+        return 'Iniciar Jornada';
+      case IncomeDialogMode.editActive:
+        return 'Editar Jornada Iniciada';
+      case IncomeDialogMode.complete:
+        return 'Finalizar Jornada';
+      case IncomeDialogMode.editCompleted:
+        return 'Editar Jornada';
+    }
+  }
+
+  String get _submitLabel {
+    switch (widget.mode) {
+      case IncomeDialogMode.start:
+        return 'Iniciar';
+      case IncomeDialogMode.editActive:
+      case IncomeDialogMode.editCompleted:
+        return 'Guardar';
+      case IncomeDialogMode.complete:
+        return 'Finalizar';
+    }
+  }
+
+  Vehicle? _resolveVehicle(
+    VehicleProvider vehicleProvider,
+    String vehicleId,
+  ) {
+    for (final v in vehicleProvider.vehicles) {
+      if (v.id == vehicleId) return v;
+    }
+    if (vehicleProvider.selectedVehicle?.id == vehicleId) {
+      return vehicleProvider.selectedVehicle;
+    }
+    return null;
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final vehicleProvider = context.read<VehicleProvider>();
+    final expenseProvider = context.read<ExpenseProvider>();
+    final income = widget.income;
+
+    final effectiveVehicleId =
+        income?.vehicleId ?? vehicleProvider.selectedVehicle?.id;
+    if (effectiveVehicleId == null || effectiveVehicleId.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Error: Debes seleccionar un vehículo en Inicio primero.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final currentUserId = income?.userId.isNotEmpty == true
+        ? income!.userId
+        : widget.provider.userId;
+    if (currentUserId == null || currentUserId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Error: Usuario no identificado. No se puede guardar.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final initOdo = int.parse(_initialOdometerCtrl.text.trim());
+    int? finalOdo;
+    double? subtotal;
+    double extra = 0.0;
+    double fuel = 0.0;
+    double total = 0.0;
+    int kms = 0;
+    bool completed = false;
+
+    if (_requiresCompletionFields) {
+      final odoText = _finalOdometerCtrl.text.trim();
+      final subText = _subtotalCtrl.text.trim().replaceAll(',', '.');
+      final extraText = _extraEarningCtrl.text.trim().replaceAll(',', '.');
+
+      finalOdo = int.parse(odoText);
+      subtotal = double.parse(subText);
+      extra = extraText.isEmpty ? 0.0 : double.parse(extraText);
+      kms = finalOdo - initOdo;
+
+      final vehicleForIncome = _resolveVehicle(
+        vehicleProvider,
+        effectiveVehicleId,
+      );
+      if (vehicleForIncome != null && vehicleForIncome.fuelEfficiency > 0) {
+        final latestFuel = expenseProvider.getLatestFuelExpense(
+          effectiveVehicleId,
+        );
+        if (latestFuel != null &&
+            latestFuel.pricePerLiter != null &&
+            latestFuel.pricePerLiter! > 0) {
+          final pricePerKm =
+              latestFuel.pricePerLiter! / vehicleForIncome.fuelEfficiency;
+          fuel = (kms > 0 ? kms : 0) * pricePerKm;
+        }
+      }
+
+      total = (subtotal + extra) - fuel;
+      completed = true;
+    } else {
+      completed = false;
+    }
+
+    final newIncome = Income(
+      id: income?.id ?? const Uuid().v4(),
+      userId: currentUserId,
+      vehicleId: effectiveVehicleId,
+      platform: (_selectedPlatform ?? income?.platform ?? '').trim(),
+      date: _selectedDate,
+      initialOdometer: initOdo,
+      finalOdometer: finalOdo,
+      subtotalEarning: subtotal,
+      extraEarning: extra,
+      fuelCostForDay: fuel,
+      kilometersDriven: kms > 0 ? kms : 0,
+      totalEarning: total,
+      isCompleted: completed,
     );
 
-    DateTime selectedDate = income?.date ?? DateTime.now();
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text(
-              income == null
-                  ? 'Iniciar Jornada'
-                  : (isCompleting ? 'Finalizar Jornada' : 'Editar Jornada'),
+    if (income == null) {
+      try {
+        await widget.provider.addIncome(newIncome);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Jornada iniciada con éxito')),
+          );
+        }
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.provider.errorMessage ??
+                  'No fue posible iniciar la jornada.',
             ),
-            contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: Form(
-                key: formKey,
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'Fecha: ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                      trailing: const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 20,
-                      ),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: selectedDate,
-                          firstDate: DateTime(2020),
-                          lastDate: DateTime.now().add(const Duration(days: 1)),
-                        );
-                        if (picked != null) {
-                          setState(() {
-                            selectedDate = picked;
-                          });
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    if (!isEditing)
-                      Consumer<PlatformProvider>(
-                        builder: (context, platformProvider, child) {
-                          final platformsList = platformProvider.platforms;
-                          final isValidValue = platformsList.any(
-                            (p) => p.name == selectedPlatform,
-                          );
-                          final currentValue = isValidValue
-                              ? selectedPlatform
-                              : null;
-                          return DropdownButtonFormField<String>(
-                            key: ValueKey(currentValue),
-                            isExpanded: true,
-                            initialValue: currentValue,
-                            hint: platformProvider.isLoading
-                                ? const Text('Cargando plataformas...')
-                                : const Text(
-                                    'Plataforma (Uber, Didi, etc.)',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                            items: platformsList
-                                .map(
-                                  (p) => DropdownMenuItem(
-                                    value: p.name,
-                                    child: Text(
-                                      p.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                selectedPlatform = value;
-                              });
-                            },
-                            validator: (value) => value == null
-                                ? 'Selecciona una plataforma'
-                                : null,
-                          );
-                        },
-                      ),
-                    if (isEditing)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: Text(
-                          'Plataforma: ${income.platform}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: initialOdometerCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Odómetro Inicial (kms)',
-                      ),
-                      keyboardType: TextInputType.number,
-                      enabled:
-                          !isEditing, // No permitir cambiar odo inicial al finalizar
-                      validator: (value) {
-                        final odometer = int.tryParse(value ?? '');
-                        return odometer == null || odometer < 0
-                            ? 'Valor inválido'
-                            : null;
-                      },
-                    ),
-                    if (income == null ||
-                        income.isCompleted ||
-                        isCompleting) ...[
-                      if (income !=
-                          null) // Solo mostrar campos finales si estamos editando/finalizando
-                      ...[
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: finalOdometerCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Odómetro Final (kms)',
-                          ),
-                          keyboardType: TextInputType.number,
-                          validator: (value) {
-                            if (value == null || int.tryParse(value) == null) {
-                              return 'Valor inválido';
-                            }
-                            if (int.parse(value) <=
-                                int.parse(initialOdometerCtrl.text)) {
-                              return 'Debe ser mayor al inicial';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: subtotalCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Subtotal Recaudado',
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Ingresa el subtotal';
-                            }
-                            final cleanValue = value.replaceAll(',', '.');
-                            if (double.tryParse(cleanValue) == null) {
-                              return 'Monto inválido';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: extraEarningCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Ingresos Extra / Propinas',
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ],
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
+    } else {
+      try {
+        await widget.provider.updateIncome(newIncome);
+        if (mounted) {
+          final message = _isCompleting
+              ? 'Jornada finalizada y balance calculado'
+              : 'Jornada actualizada';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message),
+              backgroundColor: _isCompleting
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+            ),
+          );
+        }
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.provider.errorMessage ??
+                  'No fue posible actualizar la jornada.',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
+    }
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(_dialogTitle),
+      contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Fecha: ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                  style: const TextStyle(fontSize: 14),
                 ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancelar'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (formKey.currentState!.validate()) {
-                    if (vehicleId == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Error: Debes seleccionar un vehículo en Inicio primero.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final currentUserId = provider.userId;
-                    if (currentUserId == null || currentUserId.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Error: Usuario no identificado. No se puede guardar.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final initOdo = int.parse(initialOdometerCtrl.text);
-
-                    // Si es solo inicio, los valores finales son nulos/0
-                    int? finalOdo;
-                    double? subtotal;
-                    double extra = 0.0;
-                    double fuel = 0.0;
-                    double total = 0.0;
-                    int kms = 0;
-                    bool completed = income?.isCompleted ?? false;
-
-                    if (income == null) {
-                      // Iniciando jornada (Paso 1)
-                      completed = false;
-                    } else {
-                      // Finalizando jornada (Paso 2) o Editando
-                      // Usamos parse directo asumiendo que el validator ya los filtró
-                      // y limpiamos posibles comas por puntos
-                      final odoText = finalOdometerCtrl.text.trim();
-                      final subText = subtotalCtrl.text.trim().replaceAll(
-                        ',',
-                        '.',
-                      );
-                      final extraText = extraEarningCtrl.text.trim().replaceAll(
-                        ',',
-                        '.',
-                      );
-
-                      finalOdo = int.tryParse(odoText);
-                      subtotal = double.tryParse(subText);
-                      extra = double.tryParse(extraText) ?? 0.0;
-
-                      if (finalOdo != null && subtotal != null) {
-                        kms = finalOdo - initOdo;
-
-                        // Auto-calcular gasto teórico de combustible
-                        if (selectedVehicle != null) {
-                          final latestFuel = expenseProvider
-                              .getLatestFuelExpense(selectedVehicle.id!);
-                          if (latestFuel != null &&
-                              latestFuel.pricePerLiter != null &&
-                              latestFuel.pricePerLiter! > 0) {
-                            double pricePerKm =
-                                latestFuel.pricePerLiter! /
-                                selectedVehicle.fuelEfficiency;
-                            fuel = (kms > 0 ? kms : 0) * pricePerKm;
-                          }
-                        }
-
-                        // Ganancia total neta (Ingresos - Gastos teóricos)
-                        total = (subtotal + extra) - fuel;
-
-                        // IMPORTANTE: Si estamos en modo completion o ya estaba completado, forzar true
-                        completed = isCompleting || income.isCompleted;
-                      } else {
-                        // Si no es completion (solo edición de inicio), mantener estado
-                        completed = income.isCompleted;
-                      }
-                    }
-
-                    final newIncome = Income(
-                      id: income?.id ?? const Uuid().v4(),
-                      userId: currentUserId,
-                      vehicleId: vehicleId,
-                      platform: selectedPlatform ?? income!.platform,
-                      date: selectedDate,
-                      initialOdometer: initOdo,
-                      finalOdometer: finalOdo,
-                      subtotalEarning: subtotal,
-                      extraEarning: extra,
-                      fuelCostForDay: fuel,
-                      kilometersDriven: kms > 0 ? kms : 0,
-                      totalEarning: total,
-                      isCompleted: completed,
-                    );
-
-                    if (income == null) {
-                      try {
-                        await provider.addIncome(newIncome);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Jornada iniciada con éxito'),
-                            ),
-                          );
-                        }
-                      } catch (_) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              provider.errorMessage ??
-                                  'No fue posible iniciar la jornada.',
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
-                        );
-                        return;
-                      }
-                    } else {
-                      try {
-                        await provider.updateIncome(newIncome);
-                        if (isCompleting && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Jornada finalizada y balance calculado',
-                              ),
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                            ),
-                          );
-                        }
-                      } catch (_) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              provider.errorMessage ??
-                                  'No fue posible actualizar la jornada.',
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
-                        );
-                        return;
-                      }
-                    }
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
+                trailing: const Icon(Icons.calendar_today_rounded, size: 20),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime.now().add(const Duration(days: 1)),
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _selectedDate = picked;
+                    });
                   }
                 },
-                child: Text(
-                  income == null
-                      ? 'Iniciar'
-                      : (isCompleting ? 'Finalizar' : 'Guardar'),
-                ),
               ),
+              const SizedBox(height: 16),
+              if (_canEditStartFields)
+                Consumer<PlatformProvider>(
+                  builder: (context, platformProvider, child) {
+                    final names = <String>{
+                      ...platformProvider.platforms.map((p) => p.name),
+                      if (_selectedPlatform != null &&
+                          _selectedPlatform!.trim().isNotEmpty)
+                        _selectedPlatform!,
+                    }.toList();
+                    final currentValue = names.contains(_selectedPlatform)
+                        ? _selectedPlatform
+                        : null;
+                    return DropdownButtonFormField<String>(
+                      key: ValueKey(currentValue),
+                      isExpanded: true,
+                      initialValue: currentValue,
+                      hint: platformProvider.isLoading
+                          ? const Text('Cargando plataformas...')
+                          : const Text(
+                              'Plataforma (Uber, Didi, etc.)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                      items: names
+                          .map(
+                            (name) => DropdownMenuItem(
+                              value: name,
+                              child: Text(
+                                name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedPlatform = value;
+                        });
+                      },
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Selecciona una plataforma'
+                          : null,
+                    );
+                  },
+                )
+              else if (widget.income != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Text(
+                    'Plataforma: ${widget.income!.platform}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _initialOdometerCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Odómetro Inicial (kms)',
+                ),
+                keyboardType: TextInputType.number,
+                enabled: _canEditStartFields,
+                validator: (value) {
+                  final odometer = int.tryParse((value ?? '').trim());
+                  return odometer == null || odometer < 0
+                      ? 'Valor inválido'
+                      : null;
+                },
+              ),
+              if (_requiresCompletionFields) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _finalOdometerCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Odómetro Final (kms)',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    final finalOdo = int.tryParse((value ?? '').trim());
+                    final initOdo = int.tryParse(
+                      _initialOdometerCtrl.text.trim(),
+                    );
+                    if (finalOdo == null) {
+                      return 'Valor inválido';
+                    }
+                    if (initOdo != null && finalOdo <= initOdo) {
+                      return 'Debe ser mayor al inicial';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _subtotalCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Subtotal Recaudado',
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Ingresa el subtotal';
+                    }
+                    final parsed = double.tryParse(
+                      value.trim().replaceAll(',', '.'),
+                    );
+                    if (parsed == null || !parsed.isFinite || parsed < 0) {
+                      return 'Monto inválido';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _extraEarningCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Ingresos Extra / Propinas',
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return null;
+                    }
+                    final parsed = double.tryParse(
+                      value.trim().replaceAll(',', '.'),
+                    );
+                    if (parsed == null || !parsed.isFinite || parsed < 0) {
+                      return 'Monto inválido';
+                    }
+                    return null;
+                  },
+                ),
+              ],
             ],
-          );
-        },
+          ),
+        ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(_submitLabel),
+        ),
+      ],
     );
   }
 }

@@ -67,8 +67,15 @@ class VehicleProvider with ChangeNotifier {
           (vehicles) {
             if (_userId != userId) return;
             _vehicles = vehicles;
-            if (_vehicles.isNotEmpty && _selectedVehicle == null) {
+            if (_vehicles.isEmpty) {
+              _selectedVehicle = null;
+            } else if (_selectedVehicle == null) {
               _selectedVehicle = _vehicles.first;
+            } else {
+              _selectedVehicle = _vehicles.firstWhere(
+                (v) => v.id == _selectedVehicle!.id,
+                orElse: () => _vehicles.first,
+              );
             }
             _setLoading(false);
             notifyListeners();

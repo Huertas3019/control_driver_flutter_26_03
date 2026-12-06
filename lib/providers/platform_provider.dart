@@ -14,9 +14,11 @@ class PlatformProvider with ChangeNotifier {
 
   List<Platform> _platforms;
   bool _isLoading = false;
+  String? _errorMessage;
 
   List<Platform> get platforms => _platforms;
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
   PlatformProvider(
     this._userId, {
@@ -28,7 +30,7 @@ class PlatformProvider with ChangeNotifier {
       'PlatformProvider initialized with userId: $_userId',
       name: 'PlatformProvider',
     );
-    if (_userId != null) {
+    if (_userId != null && _userId!.isNotEmpty) {
       if (initialPlatforms.isEmpty) fetchPlatforms();
     }
   }
@@ -39,9 +41,28 @@ class PlatformProvider with ChangeNotifier {
     unawaited(_platformSubscription?.cancel());
     _platformSubscription = null;
     _platforms = [];
+    _errorMessage = null;
     _isLoading = newUserId != null && newUserId.isNotEmpty;
     notifyListeners();
     if (_isLoading) fetchPlatforms();
+  }
+
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  String _formatError(Object error) {
+    final message = error.toString();
+    if (message.contains('permission-denied') ||
+        message.contains('PERMISSION_DENIED')) {
+      return 'No tienes permiso para realizar esta operación.';
+    }
+    if (message.contains('network') || message.contains('UNAVAILABLE')) {
+      return 'No hay conexión. Revisa tu red e intenta nuevamente.';
+    }
+    return 'No fue posible completar la operación. Intenta nuevamente.';
   }
 
   void fetchPlatforms() {
@@ -58,6 +79,7 @@ class PlatformProvider with ChangeNotifier {
       name: 'PlatformProvider',
     );
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     _platformSubscription?.cancel();
@@ -79,6 +101,7 @@ class PlatformProvider with ChangeNotifier {
             if (_userId != userId) return;
             _platforms = platforms..sort((a, b) => a.name.compareTo(b.name));
             _isLoading = false;
+            _errorMessage = null;
             developer.log(
               'Platforms fetched successfully. Count: ${_platforms.length}',
               name: 'PlatformProvider',
@@ -88,6 +111,7 @@ class PlatformProvider with ChangeNotifier {
           onError: (error) {
             if (_userId != userId) return;
             _isLoading = false;
+            _errorMessage = _formatError(error);
             developer.log(
               'Error fetching platforms: $error',
               name: 'PlatformProvider',
@@ -103,12 +127,22 @@ class PlatformProvider with ChangeNotifier {
       'Adding platform: ${platform.name} for userId: ${platform.userId}',
       name: 'PlatformProvider',
     );
-    final id = platform.id ?? const Uuid().v4();
-    await _firestoreService.setDocument(
-      'platforms',
-      id,
-      platform.copyWith(id: id).toJson(),
-    );
+    try {
+      final currentId = platform.id;
+      final id = currentId == null || currentId.trim().isEmpty
+          ? const Uuid().v4()
+          : currentId;
+      await _firestoreService.setDocument(
+        'platforms',
+        id,
+        platform.copyWith(id: id).toJson(),
+      );
+      clearError();
+    } catch (error) {
+      _errorMessage = _formatError(error);
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> updatePlatform(Platform platform) async {
@@ -116,11 +150,22 @@ class PlatformProvider with ChangeNotifier {
       'Updating platform: ${platform.id} - ${platform.name}',
       name: 'PlatformProvider',
     );
-    await _firestoreService.updateDocument(
-      'platforms',
-      platform.id!,
-      platform.toJson(),
-    );
+    try {
+      final id = FirestoreService.requireDocumentId(
+        platform.id,
+        collectionPath: 'platforms',
+      );
+      await _firestoreService.updateDocument(
+        'platforms',
+        id,
+        platform.toJson(),
+      );
+      clearError();
+    } catch (error) {
+      _errorMessage = _formatError(error);
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> deletePlatform(String platformId) async {
@@ -128,7 +173,18 @@ class PlatformProvider with ChangeNotifier {
       'Deleting platform with id: $platformId',
       name: 'PlatformProvider',
     );
-    await _firestoreService.deleteDocument('platforms', platformId);
+    try {
+      final id = FirestoreService.requireDocumentId(
+        platformId,
+        collectionPath: 'platforms',
+      );
+      await _firestoreService.deleteDocument('platforms', id);
+      clearError();
+    } catch (error) {
+      _errorMessage = _formatError(error);
+      notifyListeners();
+      rethrow;
+    }
   }
 
   @override

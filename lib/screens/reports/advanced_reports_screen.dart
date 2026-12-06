@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:myapp/providers/expense_provider.dart';
@@ -138,7 +139,20 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
     final filteredExpenses = _getFilteredExpenses(expenseProvider.expenses);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Análisis Avanzado')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Volver',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
+        ),
+        title: const Text('Análisis Avanzado'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Center(

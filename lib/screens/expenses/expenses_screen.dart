@@ -5,11 +5,29 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:myapp/models/expense_model.dart';
 import 'package:myapp/providers/expense_provider.dart';
+import 'package:myapp/providers/income_provider.dart';
 import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/models/vehicle_model.dart';
 
 class ExpensesScreen extends StatelessWidget {
   const ExpensesScreen({super.key});
+
+  Future<void> _selectMonth(
+    BuildContext context,
+    ExpenseProvider expenseProvider,
+  ) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: expenseProvider.selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2101),
+      helpText: 'Seleccionar Mes',
+    );
+    if (picked != null && context.mounted) {
+      expenseProvider.updateFilter(picked);
+      context.read<IncomeProvider>().updateFilter(picked);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +61,13 @@ class ExpensesScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Cambiar Mes',
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () => _selectMonth(context, expenseProvider),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -112,9 +137,9 @@ class ExpensesScreen extends StatelessWidget {
                               leading: Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(alpha: 0.1),
+                                  color: colorScheme.primary.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -125,7 +150,7 @@ class ExpensesScreen extends StatelessWidget {
                                       : expense.category == 'Seguro'
                                       ? Icons.shield_rounded
                                       : Icons.receipt_long_rounded,
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: colorScheme.primary,
                                   size: 24,
                                 ),
                               ),
@@ -180,7 +205,7 @@ class ExpensesScreen extends StatelessWidget {
                                       child: Builder(
                                         builder: (context) {
                                           final vehicle = context
-                                              .read<VehicleProvider>()
+                                              .watch<VehicleProvider>()
                                               .vehicles
                                               .cast<Vehicle?>()
                                               .firstWhere(
@@ -198,9 +223,7 @@ class ExpensesScreen extends StatelessWidget {
                                               'x KM: \$${pricePerKm.toStringAsFixed(2)}',
                                               style: TextStyle(
                                                 fontWeight: FontWeight.w600,
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.secondary,
+                                                color: colorScheme.secondary,
                                                 fontSize: 11,
                                               ),
                                             );
@@ -244,9 +267,9 @@ class ExpensesScreen extends StatelessWidget {
                                       PopupMenuItem(
                                         value: 'edit',
                                         child: ListTile(
-                                          leading: const Icon(
+                                          leading: Icon(
                                             Icons.edit_rounded,
-                                            color: Color(0xFF0288D1),
+                                            color: colorScheme.primary,
                                           ),
                                           title: const Text('Editar'),
                                           dense: true,
@@ -291,283 +314,9 @@ class ExpensesScreen extends StatelessWidget {
     ExpenseProvider provider, {
     Expense? expense,
   }) {
-    final formKey = GlobalKey<FormState>();
-    final amountController = TextEditingController(
-      text: expense?.amount.toString(),
-    );
-    final descriptionController = TextEditingController(
-      text: expense?.description,
-    );
-    final odometerController = TextEditingController(
-      text: expense?.odometer.toString(),
-    );
-    String? selectedCategory = expense?.category;
-    final List<String> categories = [
-      'Combustible',
-      'Mantenimiento',
-      'Seguro',
-      'Limpieza',
-      'Peajes',
-      'Impuestos',
-      'Otros',
-    ];
-
-    // Usamos el vehicleId del provider
-    final vehicleId = Provider.of<VehicleProvider>(
-      context,
-      listen: false,
-    ).selectedVehicle?.id;
-
-    // Variables for fuel
-    final litersController = TextEditingController(
-      text: expense?.liters?.toString() ?? '',
-    );
-    bool isCashPayment = expense?.isCash ?? true;
-    DateTime selectedDate = expense?.date ?? DateTime.now();
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text(expense == null ? 'Añadir Gasto' : 'Editar Gasto'),
-            content: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'Fecha: ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                      trailing: const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 20,
-                      ),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: selectedDate,
-                          firstDate: DateTime(2020),
-                          lastDate: DateTime.now().add(const Duration(days: 1)),
-                        );
-                        if (picked != null) {
-                          setState(() {
-                            selectedDate = picked;
-                          });
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: selectedCategory,
-                      hint: const Text(
-                        'Categoría',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      items: categories
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(c, overflow: TextOverflow.ellipsis),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          selectedCategory = value;
-                        });
-                      },
-                      validator: (value) =>
-                          value == null ? 'Selecciona una categoría' : null,
-                    ),
-                    if (selectedCategory == 'Combustible') ...[
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: litersController,
-                        decoration: const InputDecoration(
-                          labelText: 'Litros de Nafta',
-                        ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        validator: (value) {
-                          final liters = double.tryParse(value ?? '');
-                          return liters == null ||
-                                  !liters.isFinite ||
-                                  liters < 0
-                              ? 'Ingresa litros'
-                              : null;
-                        },
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: amountController,
-                      decoration: const InputDecoration(
-                        labelText: 'Monto (\$)',
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validator: (value) {
-                        final amount = double.tryParse(value ?? '');
-                        return amount == null || !amount.isFinite || amount < 0
-                            ? 'Monto inválido'
-                            : null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: odometerController,
-                      decoration: const InputDecoration(
-                        labelText: 'Kilometraje',
-                      ),
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        final odometer = int.tryParse(value ?? '');
-                        return odometer == null || odometer < 0
-                            ? 'Kilometraje inválido'
-                            : null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: descriptionController,
-                      decoration: const InputDecoration(
-                        labelText: 'Descripción (Opcional)',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancelar'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (formKey.currentState!.validate()) {
-                    if (vehicleId == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Error: Debes seleccionar un vehículo primero.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final currentUserId = provider.userId;
-                    if (currentUserId == null || currentUserId.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Error: Usuario no identificado. No se puede guardar.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    double amount = double.parse(amountController.text);
-
-                    // Map category to internal ExpenseType
-                    ExpenseType mappedType;
-                    switch (selectedCategory) {
-                      case 'Combustible':
-                        mappedType = ExpenseType.nafta;
-                        break;
-                      case 'Mantenimiento':
-                        mappedType = ExpenseType.mantenimiento;
-                        break;
-                      case 'Seguro':
-                        mappedType = ExpenseType.seguro;
-                        break;
-                      case 'Impuestos':
-                        mappedType = ExpenseType.impuestos;
-                        break;
-                      default:
-                        mappedType = ExpenseType.otros;
-                    }
-
-                    double liters = (mappedType == ExpenseType.nafta)
-                        ? (double.tryParse(litersController.text) ?? 0.0)
-                        : 0.0;
-                    double pricePerLiter = (liters > 0)
-                        ? (amount / liters)
-                        : 0.0;
-
-                    final newExpense = Expense(
-                      id: expense?.id ?? const Uuid().v4(),
-                      userId: currentUserId,
-                      vehicleId: vehicleId,
-                      amount: amount,
-                      odometer: int.parse(odometerController.text),
-                      category: selectedCategory!,
-                      type: mappedType,
-                      date: selectedDate,
-                      description: descriptionController.text,
-                      liters: liters,
-                      pricePerLiter: pricePerLiter,
-                      isCash: isCashPayment,
-                    );
-
-                    if (expense == null) {
-                      try {
-                        await provider.addExpense(newExpense);
-                      } catch (_) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              provider.errorMessage ??
-                                  'No fue posible guardar el gasto.',
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
-                        );
-                        return;
-                      }
-                    } else {
-                      try {
-                        await provider.updateExpense(newExpense);
-                      } catch (_) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              provider.errorMessage ??
-                                  'No fue posible actualizar el gasto.',
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
-                        );
-                        return;
-                      }
-                    }
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
-                  }
-                },
-                child: const Text('Guardar'),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => _ExpenseFormDialog(provider: provider, expense: expense),
     );
   }
 
@@ -576,7 +325,7 @@ class ExpensesScreen extends StatelessWidget {
     ExpenseProvider provider,
     Expense expense,
   ) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Confirmar eliminación'),
@@ -600,8 +349,10 @@ class ExpensesScreen extends StatelessWidget {
                   Navigator.of(dialogContext).pop();
                 }
               } catch (_) {
-                if (!dialogContext.mounted) return;
-                Navigator.of(dialogContext).pop();
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -617,6 +368,316 @@ class ExpensesScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ExpenseFormDialog extends StatefulWidget {
+  const _ExpenseFormDialog({required this.provider, this.expense});
+
+  final ExpenseProvider provider;
+  final Expense? expense;
+
+  @override
+  State<_ExpenseFormDialog> createState() => _ExpenseFormDialogState();
+}
+
+class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
+  static const List<String> _categories = [
+    'Combustible',
+    'Mantenimiento',
+    'Seguro',
+    'Limpieza',
+    'Peajes',
+    'Impuestos',
+    'Otros',
+  ];
+
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _amountController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _odometerController;
+  late final TextEditingController _litersController;
+  String? _selectedCategory;
+  late bool _isCashPayment;
+  late DateTime _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final expense = widget.expense;
+    _amountController = TextEditingController(
+      text: expense?.amount.toString() ?? '',
+    );
+    _descriptionController = TextEditingController(
+      text: expense?.description ?? '',
+    );
+    _odometerController = TextEditingController(
+      text: expense?.odometer.toString() ?? '',
+    );
+    _litersController = TextEditingController(
+      text: expense?.liters != null && expense!.liters! > 0
+          ? expense.liters.toString()
+          : '',
+    );
+    _selectedCategory = expense?.category;
+    _isCashPayment = expense?.isCash ?? true;
+    _selectedDate = expense?.date ?? DateTime.now();
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _descriptionController.dispose();
+    _odometerController.dispose();
+    _litersController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final expense = widget.expense;
+    final effectiveVehicleId =
+        expense?.vehicleId ??
+        context.read<VehicleProvider>().selectedVehicle?.id;
+    if (effectiveVehicleId == null || effectiveVehicleId.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Error: Debes seleccionar un vehículo primero.'),
+        ),
+      );
+      return;
+    }
+
+    final currentUserId = expense?.userId.isNotEmpty == true
+        ? expense!.userId
+        : widget.provider.userId;
+    if (currentUserId == null || currentUserId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Error: Usuario no identificado. No se puede guardar.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final amount = double.parse(
+      _amountController.text.trim().replaceAll(',', '.'),
+    );
+
+    ExpenseType mappedType;
+    switch (_selectedCategory) {
+      case 'Combustible':
+        mappedType = ExpenseType.nafta;
+        break;
+      case 'Mantenimiento':
+        mappedType = ExpenseType.mantenimiento;
+        break;
+      case 'Seguro':
+        mappedType = ExpenseType.seguro;
+        break;
+      case 'Impuestos':
+        mappedType = ExpenseType.impuestos;
+        break;
+      default:
+        mappedType = ExpenseType.otros;
+    }
+
+    final liters = (mappedType == ExpenseType.nafta)
+        ? (double.tryParse(
+                _litersController.text.trim().replaceAll(',', '.'),
+              ) ??
+              0.0)
+        : 0.0;
+    final pricePerLiter = (liters > 0) ? (amount / liters) : 0.0;
+
+    final newExpense = Expense(
+      id: expense?.id ?? const Uuid().v4(),
+      userId: currentUserId,
+      vehicleId: effectiveVehicleId,
+      amount: amount,
+      odometer: int.parse(_odometerController.text.trim()),
+      category: _selectedCategory!,
+      type: mappedType,
+      date: _selectedDate,
+      description: _descriptionController.text.trim(),
+      liters: liters,
+      pricePerLiter: pricePerLiter,
+      isCash: _isCashPayment,
+    );
+
+    if (expense == null) {
+      try {
+        await widget.provider.addExpense(newExpense);
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.provider.errorMessage ??
+                  'No fue posible guardar el gasto.',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
+    } else {
+      try {
+        await widget.provider.updateExpense(newExpense);
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.provider.errorMessage ??
+                  'No fue posible actualizar el gasto.',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
+    }
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = <String>{
+      ..._categories,
+      if (_selectedCategory != null && _selectedCategory!.isNotEmpty)
+        _selectedCategory!,
+    }.toList();
+
+    return AlertDialog(
+      title: Text(widget.expense == null ? 'Añadir Gasto' : 'Editar Gasto'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Fecha: ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                  style: const TextStyle(fontSize: 14),
+                ),
+                trailing: const Icon(Icons.calendar_today_rounded, size: 20),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime.now().add(const Duration(days: 1)),
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _selectedDate = picked;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _selectedCategory,
+                hint: const Text(
+                  'Categoría',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                items: categories
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(c, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCategory = value;
+                  });
+                },
+                validator: (value) =>
+                    value == null ? 'Selecciona una categoría' : null,
+              ),
+              if (_selectedCategory == 'Combustible') ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _litersController,
+                  decoration: const InputDecoration(
+                    labelText: 'Litros de Nafta',
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    final liters = double.tryParse(
+                      (value ?? '').trim().replaceAll(',', '.'),
+                    );
+                    return liters == null || !liters.isFinite || liters <= 0
+                        ? 'Ingresa litros válidos'
+                        : null;
+                  },
+                ),
+              ],
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _amountController,
+                decoration: const InputDecoration(labelText: 'Monto (\$)'),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                validator: (value) {
+                  final amount = double.tryParse(
+                    (value ?? '').trim().replaceAll(',', '.'),
+                  );
+                  return amount == null || !amount.isFinite || amount < 0
+                      ? 'Monto inválido'
+                      : null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _odometerController,
+                decoration: const InputDecoration(labelText: 'Kilometraje'),
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  final odometer = int.tryParse((value ?? '').trim());
+                  return odometer == null || odometer < 0
+                      ? 'Kilometraje inválido'
+                      : null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción (Opcional)',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Guardar'),
+        ),
+      ],
     );
   }
 }

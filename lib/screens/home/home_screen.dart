@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:myapp/providers/maintenance_provider.dart';
 import 'package:myapp/screens/home/reports_widgets.dart';
+import 'package:myapp/screens/incomes/incomes_screen.dart';
 import 'package:myapp/services/analytics_engine.dart';
 import 'package:myapp/services/auth_service.dart';
 import 'package:myapp/theme/app_theme.dart';
@@ -20,13 +21,15 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Vehicle? selectedVehicle;
-
-  @override
-  void initState() {
-    super.initState();
-    // Data is now fetched in the providers' constructors.
-    // No need to call fetch methods here initially.
+  Vehicle? _effectiveVehicle(VehicleProvider provider) {
+    if (provider.vehicles.isEmpty) return null;
+    final selectedId = provider.selectedVehicle?.id;
+    if (selectedId != null) {
+      for (final v in provider.vehicles) {
+        if (v.id == selectedId) return v;
+      }
+    }
+    return provider.vehicles.first;
   }
 
   @override
@@ -34,13 +37,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = context.watch<AuthService>().user;
     final vehicleProvider = context.watch<VehicleProvider>();
     final incomeProvider = context.watch<IncomeProvider>();
-
-    if (selectedVehicle == null && vehicleProvider.vehicles.isNotEmpty) {
-      selectedVehicle = vehicleProvider.vehicles.first;
-    }
-
     final expenseProvider = context.watch<ExpenseProvider>();
     final maintenanceProvider = context.watch<MaintenanceProvider>();
+
+    final selectedVehicle = _effectiveVehicle(vehicleProvider);
+    if (selectedVehicle != null &&
+        selectedVehicle.id != null &&
+        vehicleProvider.selectedVehicle?.id != selectedVehicle.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        vehicleProvider.setSelectedVehicleId(selectedVehicle.id!);
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Panel de Control')),
@@ -76,7 +84,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _buildVehicleSelector(vehicleProvider),
+                                  _buildVehicleSelector(
+                                    vehicleProvider,
+                                    selectedVehicle,
+                                  ),
                                   const SizedBox(height: AppSpacing.md),
                                   _buildFinancialOverview(),
                                 ],
@@ -90,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 children: [
                                   _buildMaintenanceAlerts(
                                     context,
-                                    vehicleProvider,
+                                    selectedVehicle,
                                     incomeProvider,
                                     expenseProvider,
                                     maintenanceProvider,
@@ -100,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(height: AppSpacing.md),
                                   _buildFuelPrompt(
                                     context,
-                                    vehicleProvider,
+                                    selectedVehicle,
                                     expenseProvider,
                                   ),
                                   const SizedBox(height: AppSpacing.md),
@@ -113,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       else ...[
                         _buildMaintenanceAlerts(
                           context,
-                          vehicleProvider,
+                          selectedVehicle,
                           incomeProvider,
                           expenseProvider,
                           maintenanceProvider,
@@ -121,11 +132,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: AppSpacing.md),
                         _buildActiveWorkdayCard(incomeProvider),
                         const SizedBox(height: AppSpacing.md),
-                        _buildVehicleSelector(vehicleProvider),
+                        _buildVehicleSelector(vehicleProvider, selectedVehicle),
                         const SizedBox(height: AppSpacing.md),
                         _buildFuelPrompt(
                           context,
-                          vehicleProvider,
+                          selectedVehicle,
                           expenseProvider,
                         ),
                         const SizedBox(height: AppSpacing.lg),
@@ -194,20 +205,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refreshData() async {
-    // We call the fetch methods directly. They will notify their listeners.
     context.read<VehicleProvider>().fetchVehicles();
     context.read<ExpenseProvider>().fetchExpenses();
     context.read<IncomeProvider>().fetchIncomes();
-
-    // Add a small delay for a better user experience with the refresh indicator.
-    await Future.delayed(const Duration(seconds: 1));
+    await context.read<MaintenanceProvider>().fetchMaintenances();
   }
 
-  Widget _buildVehicleSelector(VehicleProvider provider) {
+  Widget _buildVehicleSelector(
+    VehicleProvider provider,
+    Vehicle? selectedVehicle,
+  ) {
     if (provider.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (provider.vehicles.isEmpty) {
+    if (provider.vehicles.isEmpty || selectedVehicle == null) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -237,22 +248,26 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    final validVehicles = provider.vehicles
+        .where((v) => v.id != null && v.id!.isNotEmpty)
+        .toList();
+    final selectedId = validVehicles.any((v) => v.id == selectedVehicle.id)
+        ? selectedVehicle.id
+        : (validVehicles.isNotEmpty ? validVehicles.first.id : null);
+
     return Card(
-      child: DropdownButtonFormField<Vehicle>(
-        key: ValueKey(selectedVehicle),
+      child: DropdownButtonFormField<String>(
+        key: ValueKey(selectedId),
         isExpanded: true,
-        initialValue: selectedVehicle,
-        onChanged: (Vehicle? newValue) {
-          setState(() {
-            selectedVehicle = newValue;
-            provider.setSelectedVehicleId(newValue?.id ?? '');
-          });
+        initialValue: selectedId,
+        onChanged: (String? newId) {
+          if (newId != null) {
+            provider.setSelectedVehicleId(newId);
+          }
         },
-        items: provider.vehicles.map<DropdownMenuItem<Vehicle>>((
-          Vehicle vehicle,
-        ) {
-          return DropdownMenuItem<Vehicle>(
-            value: vehicle,
+        items: validVehicles.map<DropdownMenuItem<String>>((Vehicle vehicle) {
+          return DropdownMenuItem<String>(
+            value: vehicle.id!,
             child: Text(
               '${vehicle.brand} ${vehicle.model}',
               overflow: TextOverflow.ellipsis,
@@ -278,16 +293,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildFuelPrompt(
     BuildContext context,
-    VehicleProvider vehicleProvider,
+    Vehicle? selectedVehicle,
     ExpenseProvider expenseProvider,
   ) {
-    if (selectedVehicle == null || vehicleProvider.vehicles.isEmpty) {
+    final vehicleId = selectedVehicle?.id;
+    if (vehicleId == null || vehicleId.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final latestFuel = expenseProvider.getLatestFuelExpense(
-      selectedVehicle!.id!,
-    );
+    final latestFuel = expenseProvider.getLatestFuelExpense(vehicleId);
     if (latestFuel != null) return const SizedBox.shrink();
 
     final colorScheme = Theme.of(context).colorScheme;
@@ -320,10 +334,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildActiveWorkdayCard(IncomeProvider provider) {
     if (provider.isLoading) return const SizedBox.shrink();
 
-    final activeIncomes = provider.incomes.where((i) => !i.isCompleted);
-    if (activeIncomes.isEmpty) return const SizedBox.shrink();
-
-    final activeIncome = activeIncomes.first;
+    final activeIncome = provider.activeIncome;
+    if (activeIncome == null) return const SizedBox.shrink();
 
     final colorScheme = Theme.of(context).colorScheme;
     return Card(
@@ -369,12 +381,32 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => context.push('/incomes'),
-                child: const Text('Ir a finalizar jornada'),
-              ),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Editar'),
+                  onPressed: () => IncomesScreen.showIncomeDialog(
+                    context,
+                    provider,
+                    income: activeIncome,
+                    mode: IncomeDialogMode.editActive,
+                  ),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    provider.updateFilter(activeIncome.date);
+                    context.read<ExpenseProvider>().updateFilter(
+                      activeIncome.date,
+                    );
+                    context.push('/incomes');
+                  },
+                  child: const Text('Ir a finalizar jornada'),
+                ),
+              ],
             ),
           ],
         ),
@@ -488,20 +520,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildMaintenanceAlerts(
     BuildContext context,
-    VehicleProvider vp,
+    Vehicle? selectedVehicle,
     IncomeProvider ip,
     ExpenseProvider ep,
     MaintenanceProvider mp,
   ) {
-    if (selectedVehicle == null || vp.vehicles.isEmpty) {
+    final vehicleId = selectedVehicle?.id;
+    if (vehicleId == null || vehicleId.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final currentOdometer = _getCurrentOdometer(ip, ep, selectedVehicle!.id!);
+    final currentOdometer = _getCurrentOdometer(ip, ep, vehicleId);
     if (currentOdometer == 0) return const SizedBox.shrink(); // No data yet
 
     final vehicleMaintenances = mp.maintenances
-        .where((m) => m.vehicleId == selectedVehicle!.id!)
+        .where((m) => m.vehicleId == vehicleId)
         .toList();
     if (vehicleMaintenances.isEmpty) return const SizedBox.shrink();
 

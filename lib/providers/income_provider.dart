@@ -21,6 +21,13 @@ class IncomeProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   DateTime get selectedDate => _selectedDate;
 
+  Income? get activeIncome {
+    for (final income in _incomes) {
+      if (!income.isCompleted) return income;
+    }
+    return null;
+  }
+
   List<Income> get filteredIncomes {
     return _incomes.where((income) {
       return income.date.month == _selectedDate.month &&

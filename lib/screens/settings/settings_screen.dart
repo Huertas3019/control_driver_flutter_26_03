@@ -53,27 +53,36 @@ class SettingsScreen extends StatelessWidget {
                       title: const Text('Vehículos'),
                       leading: const Icon(Icons.directions_car_outlined),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.go('/vehicles'),
+                      onTap: () => context.push('/vehicles'),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       title: const Text('Plataformas'),
                       leading: const Icon(Icons.workspaces_outline),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.go('/platforms'),
+                      onTap: () => context.push('/platforms'),
                     ),
                     const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('Modo Oscuro'),
-                      value: themeProvider.themeMode == ThemeMode.dark,
-                      onChanged: (value) {
-                        themeProvider.toggleTheme();
+                    Builder(
+                      builder: (context) {
+                        final isDarkActive =
+                            themeProvider.themeMode == ThemeMode.dark ||
+                            (themeProvider.themeMode == ThemeMode.system &&
+                                Theme.of(context).brightness ==
+                                    Brightness.dark);
+                        return SwitchListTile(
+                          title: const Text('Modo Oscuro'),
+                          value: isDarkActive,
+                          onChanged: (value) {
+                            themeProvider.setDarkMode(value);
+                          },
+                          secondary: Icon(
+                            isDarkActive
+                                ? Icons.dark_mode_outlined
+                                : Icons.light_mode_outlined,
+                          ),
+                        );
                       },
-                      secondary: Icon(
-                        themeProvider.themeMode == ThemeMode.dark
-                            ? Icons.dark_mode_outlined
-                            : Icons.light_mode_outlined,
-                      ),
                     ),
                     const Divider(height: 1),
                     ListTile(

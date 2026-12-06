@@ -15,9 +15,6 @@ import '../screens/reports/advanced_reports_screen.dart';
 import '../widgets/scaffold_with_nav_bar.dart';
 
 class AppRouter {
-  static final _rootNavigatorKey = GlobalKey<NavigatorState>();
-  static final _shellNavigatorKey = GlobalKey<NavigatorState>();
-
   static const authLoadingLocation = '/auth-loading';
   static const loginLocation = '/login';
   static const registerLocation = '/register';
@@ -50,9 +47,15 @@ class AppRouter {
 
   static GoRouter getRouter(BuildContext context) {
     final authService = Provider.of<AuthService>(context, listen: false);
+    return createRouter(authService);
+  }
+
+  static GoRouter createRouter(AuthService authService) {
+    final rootNavigatorKey = GlobalKey<NavigatorState>();
+    final shellNavigatorKey = GlobalKey<NavigatorState>();
 
     return GoRouter(
-      navigatorKey: _rootNavigatorKey,
+      navigatorKey: rootNavigatorKey,
       initialLocation: authLoadingLocation,
       refreshListenable: authService,
       redirect: (context, state) => redirectForAuth(
@@ -91,7 +94,7 @@ class AppRouter {
           builder: (context, state) => const AdvancedReportsScreen(),
         ),
         ShellRoute(
-          navigatorKey: _shellNavigatorKey,
+          navigatorKey: shellNavigatorKey,
           builder: (context, state, child) {
             return ScaffoldWithNavBar(child: child);
           },

@@ -28,6 +28,14 @@ class ThemeProvider with ChangeNotifier {
     await _saveTheme();
   }
 
+  Future<void> setDarkMode(bool isDark) async {
+    final target = isDark ? ThemeMode.dark : ThemeMode.light;
+    if (_themeMode == target) return;
+    _themeMode = target;
+    notifyListeners();
+    await _saveTheme();
+  }
+
   Future<void> setSystemTheme() async {
     _themeMode = ThemeMode.system;
     notifyListeners();
