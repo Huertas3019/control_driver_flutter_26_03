@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import 'package:myapp/providers/expense_provider.dart';
 import 'package:myapp/providers/income_provider.dart';
+import 'package:myapp/providers/vehicle_provider.dart';
+import 'package:myapp/screens/reports/driver_analytics_charts.dart';
 import 'package:myapp/services/analytics_engine.dart';
 import 'package:myapp/models/income_model.dart';
 import 'package:myapp/models/expense_model.dart';
@@ -27,13 +29,19 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   // 0: Todo el histórico, 1: Últimos 30 días, 2: Este año
   int _selectedTimeframe = 0;
 
-  List<Income> _getFilteredIncomes(List<Income> incomes) {
+  List<Income> _getFilteredIncomes(
+    List<Income> incomes,
+    VehicleProvider vehicleProvider,
+  ) {
+    final byVehicle = incomes
+        .where((i) => vehicleProvider.matchesSelectedVehicle(i.vehicleId))
+        .toList();
     final now = DateTime.now();
     if (_selectedTimeframe == 1) {
       final today = DateTime(now.year, now.month, now.day);
       final startDate = today.subtract(const Duration(days: 29));
       final endDate = today.add(const Duration(days: 1));
-      return incomes
+      return byVehicle
           .where(
             (income) =>
                 !income.date.isBefore(startDate) &&
@@ -41,23 +49,29 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           )
           .toList();
     } else if (_selectedTimeframe == 2) {
-      return incomes
+      return byVehicle
           .where(
             (income) =>
                 income.date.year == now.year && !income.date.isAfter(now),
           )
           .toList();
     }
-    return incomes;
+    return byVehicle;
   }
 
-  List<Expense> _getFilteredExpenses(List<Expense> expenses) {
+  List<Expense> _getFilteredExpenses(
+    List<Expense> expenses,
+    VehicleProvider vehicleProvider,
+  ) {
+    final byVehicle = expenses
+        .where((e) => vehicleProvider.matchesSelectedVehicle(e.vehicleId))
+        .toList();
     final now = DateTime.now();
     if (_selectedTimeframe == 1) {
       final today = DateTime(now.year, now.month, now.day);
       final startDate = today.subtract(const Duration(days: 29));
       final endDate = today.add(const Duration(days: 1));
-      return expenses
+      return byVehicle
           .where(
             (expense) =>
                 !expense.date.isBefore(startDate) &&
@@ -65,14 +79,14 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
           )
           .toList();
     } else if (_selectedTimeframe == 2) {
-      return expenses
+      return byVehicle
           .where(
             (expense) =>
                 expense.date.year == now.year && !expense.date.isAfter(now),
           )
           .toList();
     }
-    return expenses;
+    return byVehicle;
   }
 
   List<ChartDataPoint> _getChartData(
@@ -133,10 +147,37 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
   Widget build(BuildContext context) {
     final incomeProvider = context.watch<IncomeProvider>();
     final expenseProvider = context.watch<ExpenseProvider>();
+    final vehicleProvider = context.watch<VehicleProvider>();
 
-    // Apply the filters
-    final filteredIncomes = _getFilteredIncomes(incomeProvider.incomes);
-    final filteredExpenses = _getFilteredExpenses(expenseProvider.expenses);
+    // Apply vehicle + timeframe filters
+    final filteredIncomes = _getFilteredIncomes(
+      incomeProvider.incomes,
+      vehicleProvider,
+    );
+    final filteredExpenses = _getFilteredExpenses(
+      expenseProvider.expenses,
+      vehicleProvider,
+    );
+
+    final kpis = AnalyticsEngine.computeKpis(filteredIncomes, filteredExpenses);
+    final platformData = AnalyticsEngine.incomeByPlatform(filteredIncomes);
+    final categoryData = AnalyticsEngine.expensesByCategory(filteredExpenses);
+    final byMonth = _selectedTimeframe != 1;
+    final periodPoints = AnalyticsEngine.periodBreakdown(
+      filteredIncomes,
+      filteredExpenses,
+      byMonth: byMonth,
+    );
+    final weekdayStats = AnalyticsEngine.weekdayPerformance(
+      filteredIncomes,
+      filteredExpenses,
+    );
+    final showVehicleComparison =
+        vehicleProvider.isAllVehiclesSelected &&
+        vehicleProvider.vehicles.length > 1;
+    final vehicleSummaries = showVehicleComparison
+        ? AnalyticsEngine.vehicleComparison(filteredIncomes, filteredExpenses)
+        : const <VehicleSummary>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -162,19 +203,60 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildTimeframeSelector(),
-                const SizedBox(height: 24),
-                _buildInsightsSection(
+                if (vehicleProvider.vehicles.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildVehicleFilterCard(vehicleProvider),
+                ],
+                const SizedBox(height: 20),
+                DriverAnalyticsCharts.buildKpiOverviewCard(context, kpis),
+                const SizedBox(height: 20),
+                DriverAnalyticsCharts.buildGrossVsExpensesChart(
                   context,
-                  filteredIncomes,
-                  filteredExpenses,
+                  periodPoints,
+                  byMonth: byMonth,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _buildNetEarningsChart(
                   context,
                   filteredIncomes,
                   filteredExpenses,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                DriverAnalyticsCharts.buildWeekdayPerformanceChart(
+                  context,
+                  weekdayStats,
+                ),
+                const SizedBox(height: 20),
+                DriverAnalyticsCharts.buildBreakdownCard(
+                  context,
+                  title: 'Ingresos por Plataforma',
+                  data: platformData,
+                  colorForKey: DriverAnalyticsCharts.platformColor,
+                  emptyText: 'No hay ingresos completados en este período.',
+                ),
+                const SizedBox(height: 20),
+                DriverAnalyticsCharts.buildBreakdownCard(
+                  context,
+                  title: 'Gastos por Categoría',
+                  data: categoryData,
+                  colorForKey: DriverAnalyticsCharts.categoryColor,
+                  emptyText: 'No hay gastos registrados en este período.',
+                ),
+                if (showVehicleComparison && vehicleSummaries.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  DriverAnalyticsCharts.buildVehicleComparisonCard(
+                    context,
+                    vehicleSummaries,
+                    vehicleProvider,
+                  ),
+                ],
+                const SizedBox(height: 20),
+                _buildInsightsSection(
+                  context,
+                  filteredIncomes,
+                  filteredExpenses,
+                ),
+                const SizedBox(height: 20),
                 _buildMileageEfficiency(
                   context,
                   filteredIncomes,
@@ -183,6 +265,54 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVehicleFilterCard(VehicleProvider provider) {
+    final validVehicles = provider.vehicles
+        .where((v) => v.id != null && v.id!.isNotEmpty)
+        .toList();
+    final selectedId = provider.isAllVehiclesSelected
+        ? VehicleProvider.allVehiclesId
+        : (provider.selectedVehicleId ?? VehicleProvider.allVehiclesId);
+
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: DropdownButtonFormField<String>(
+          key: ValueKey(selectedId),
+          isExpanded: true,
+          initialValue: selectedId,
+          decoration: const InputDecoration(
+            labelText: 'Filtrar por Vehículo',
+            border: InputBorder.none,
+            prefixIcon: Icon(Icons.directions_car_outlined),
+          ),
+          items: [
+            const DropdownMenuItem<String>(
+              value: VehicleProvider.allVehiclesId,
+              child: Text('Todos los vehículos'),
+            ),
+            ...validVehicles.map(
+              (v) => DropdownMenuItem<String>(
+                value: v.id!,
+                child: Text(
+                  '${v.brand} ${v.model}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+          onChanged: (value) {
+            if (value == VehicleProvider.allVehiclesId) {
+              provider.selectAllVehicles();
+            } else if (value != null) {
+              provider.setSelectedVehicleId(value);
+            }
+          },
         ),
       ),
     );

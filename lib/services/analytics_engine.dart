@@ -372,6 +372,310 @@ class AnalyticsEngine {
     ];
     return names[month - 1];
   }
+
+  static DriverKpis computeKpis(
+    List<Income> incomes,
+    List<Expense> expenses,
+  ) {
+    final completed = incomes.where((i) => i.isCompleted).toList();
+    final gross = completedGrossIncome(completed);
+    final totalExp = totalExpenses(expenses);
+    final net = gross - totalExp;
+    final kms = completed.fold<int>(0, (s, i) => s + i.kilometersDriven);
+    final journeyCount = completed.length;
+
+    final fuelExpenses = expenses
+        .where((e) => e.category == 'Combustible' || e.type == ExpenseType.nafta)
+        .toList();
+    final fuelCost = fuelExpenses.fold<double>(0, (s, e) => s + e.amount);
+    final fuelLiters = fuelExpenses.fold<double>(
+      0,
+      (s, e) => s + (e.liters ?? 0.0),
+    );
+
+    final kmPerLiter = _computeKmPerLiter(fuelExpenses, kms, fuelLiters);
+
+    return DriverKpis(
+      completedJourneys: journeyCount,
+      grossIncome: gross,
+      totalExpenses: totalExp,
+      netEarnings: net,
+      totalKilometers: kms,
+      grossPerKm: kms > 0 ? gross / kms : 0.0,
+      expensePerKm: kms > 0 ? totalExp / kms : 0.0,
+      netPerKm: kms > 0 ? net / kms : 0.0,
+      netPerJourney: journeyCount > 0 ? net / journeyCount : 0.0,
+      profitMarginPercent: gross > 0 ? (net / gross) * 100 : 0.0,
+      totalFuelLiters: fuelLiters,
+      totalFuelCost: fuelCost,
+      kmPerLiter: kmPerLiter,
+      fuelCostPerKm: kms > 0 ? fuelCost / kms : 0.0,
+    );
+  }
+
+  static double? _computeKmPerLiter(
+    List<Expense> fuelExpenses,
+    int fallbackKms,
+    double totalFuelLiters,
+  ) {
+    if (totalFuelLiters <= 0) return null;
+
+    // Prefer odometer delta between consecutive refuels per vehicle when available.
+    final byVehicle = <String, List<Expense>>{};
+    for (final e in fuelExpenses) {
+      if ((e.liters ?? 0) > 0 && e.odometer > 0) {
+        byVehicle.putIfAbsent(e.vehicleId, () => []).add(e);
+      }
+    }
+
+    int spanKm = 0;
+    double spanLiters = 0;
+    for (final list in byVehicle.values) {
+      if (list.length < 2) continue;
+      list.sort((a, b) => a.odometer.compareTo(b.odometer));
+      final delta = list.last.odometer - list.first.odometer;
+      if (delta <= 0) continue;
+      final litersAfterFirst = list
+          .skip(1)
+          .fold<double>(0, (s, e) => s + (e.liters ?? 0));
+      if (litersAfterFirst > 0) {
+        spanKm += delta;
+        spanLiters += litersAfterFirst;
+      }
+    }
+
+    if (spanKm > 0 && spanLiters > 0) {
+      return spanKm / spanLiters;
+    }
+    if (fallbackKms > 0) {
+      return fallbackKms / totalFuelLiters;
+    }
+    return null;
+  }
+
+  static Map<String, double> incomeByPlatform(Iterable<Income> incomes) {
+    final map = <String, double>{};
+    for (final income in incomes) {
+      if (!income.isCompleted) continue;
+      final amount = _grossIncome(income);
+      if (amount <= 0) continue;
+      map.update(
+        income.platform,
+        (v) => v + amount,
+        ifAbsent: () => amount,
+      );
+    }
+    final sorted = map.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Map<String, double>.fromEntries(sorted);
+  }
+
+  static Map<String, double> expensesByCategory(Iterable<Expense> expenses) {
+    final map = <String, double>{};
+    for (final expense in expenses) {
+      if (expense.amount <= 0) continue;
+      map.update(
+        expense.category,
+        (v) => v + expense.amount,
+        ifAbsent: () => expense.amount,
+      );
+    }
+    final sorted = map.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Map<String, double>.fromEntries(sorted);
+  }
+
+  static List<PeriodFinancialPoint> periodBreakdown(
+    List<Income> incomes,
+    List<Expense> expenses, {
+    required bool byMonth,
+  }) {
+    final grossMap = <DateTime, double>{};
+    final expMap = <DateTime, double>{};
+
+    DateTime bucket(DateTime date) =>
+        byMonth ? DateTime(date.year, date.month) : DateTime(date.year, date.month, date.day);
+
+    for (final income in incomes) {
+      if (!income.isCompleted) continue;
+      final key = bucket(income.date);
+      grossMap.update(key, (v) => v + _grossIncome(income), ifAbsent: () => _grossIncome(income));
+    }
+    for (final expense in expenses) {
+      final key = bucket(expense.date);
+      expMap.update(key, (v) => v + expense.amount, ifAbsent: () => expense.amount);
+    }
+
+    final keys = {...grossMap.keys, ...expMap.keys}.toList()..sort();
+    return keys
+        .map(
+          (k) => PeriodFinancialPoint(
+            period: k,
+            grossIncome: grossMap[k] ?? 0.0,
+            expenses: expMap[k] ?? 0.0,
+          ),
+        )
+        .toList();
+  }
+
+  static List<WeekdayPerformance> weekdayPerformance(
+    List<Income> incomes,
+    List<Expense> expenses,
+  ) {
+    final weeks = _collectPeriods(incomes, expenses, _weekStart);
+    final totalsByWeekday = <int, double>{for (var i = 1; i <= 7; i++) i: 0.0};
+    final countsByWeekday = <int, int>{for (var i = 1; i <= 7; i++) i: 0};
+
+    for (final week in weeks.values) {
+      for (final entry in week.byWeekday.entries) {
+        for (final val in entry.value) {
+          totalsByWeekday[entry.key] = (totalsByWeekday[entry.key] ?? 0) + val;
+          countsByWeekday[entry.key] = (countsByWeekday[entry.key] ?? 0) + 1;
+        }
+      }
+    }
+
+    const shortLabels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    return List.generate(7, (idx) {
+      final weekday = idx + 1;
+      final count = countsByWeekday[weekday] ?? 0;
+      final total = totalsByWeekday[weekday] ?? 0.0;
+      return WeekdayPerformance(
+        weekday: weekday,
+        shortLabel: shortLabels[idx],
+        fullLabel: _weekdayName(weekday),
+        journeyCount: count,
+        averageNet: count > 0 ? total / count : 0.0,
+        totalNet: total,
+      );
+    });
+  }
+
+  static List<VehicleSummary> vehicleComparison(
+    List<Income> incomes,
+    List<Expense> expenses,
+  ) {
+    final byVehicleIncomes = <String, List<Income>>{};
+    final byVehicleExpenses = <String, List<Expense>>{};
+
+    for (final i in incomes) {
+      if (!i.isCompleted || i.vehicleId.isEmpty) continue;
+      byVehicleIncomes.putIfAbsent(i.vehicleId, () => []).add(i);
+    }
+    for (final e in expenses) {
+      if (e.vehicleId.isEmpty) continue;
+      byVehicleExpenses.putIfAbsent(e.vehicleId, () => []).add(e);
+    }
+
+    final vehicleIds = {...byVehicleIncomes.keys, ...byVehicleExpenses.keys};
+    final summaries = <VehicleSummary>[];
+    for (final id in vehicleIds) {
+      final vIncomes = byVehicleIncomes[id] ?? const <Income>[];
+      final vExpenses = byVehicleExpenses[id] ?? const <Expense>[];
+      final gross = completedGrossIncome(vIncomes);
+      final exp = totalExpenses(vExpenses);
+      final kms = vIncomes.fold<int>(0, (s, i) => s + i.kilometersDriven);
+      final net = gross - exp;
+      summaries.add(
+        VehicleSummary(
+          vehicleId: id,
+          completedJourneys: vIncomes.length,
+          totalKilometers: kms,
+          grossIncome: gross,
+          totalExpenses: exp,
+          netEarnings: net,
+          netPerKm: kms > 0 ? net / kms : 0.0,
+        ),
+      );
+    }
+    summaries.sort((a, b) => b.netEarnings.compareTo(a.netEarnings));
+    return summaries;
+  }
+}
+
+class DriverKpis {
+  const DriverKpis({
+    required this.completedJourneys,
+    required this.grossIncome,
+    required this.totalExpenses,
+    required this.netEarnings,
+    required this.totalKilometers,
+    required this.grossPerKm,
+    required this.expensePerKm,
+    required this.netPerKm,
+    required this.netPerJourney,
+    required this.profitMarginPercent,
+    required this.totalFuelLiters,
+    required this.totalFuelCost,
+    required this.kmPerLiter,
+    required this.fuelCostPerKm,
+  });
+
+  final int completedJourneys;
+  final double grossIncome;
+  final double totalExpenses;
+  final double netEarnings;
+  final int totalKilometers;
+  final double grossPerKm;
+  final double expensePerKm;
+  final double netPerKm;
+  final double netPerJourney;
+  final double profitMarginPercent;
+  final double totalFuelLiters;
+  final double totalFuelCost;
+  final double? kmPerLiter;
+  final double fuelCostPerKm;
+}
+
+class PeriodFinancialPoint {
+  const PeriodFinancialPoint({
+    required this.period,
+    required this.grossIncome,
+    required this.expenses,
+  });
+
+  final DateTime period;
+  final double grossIncome;
+  final double expenses;
+  double get net => grossIncome - expenses;
+}
+
+class WeekdayPerformance {
+  const WeekdayPerformance({
+    required this.weekday,
+    required this.shortLabel,
+    required this.fullLabel,
+    required this.journeyCount,
+    required this.averageNet,
+    required this.totalNet,
+  });
+
+  final int weekday;
+  final String shortLabel;
+  final String fullLabel;
+  final int journeyCount;
+  final double averageNet;
+  final double totalNet;
+}
+
+class VehicleSummary {
+  const VehicleSummary({
+    required this.vehicleId,
+    required this.completedJourneys,
+    required this.totalKilometers,
+    required this.grossIncome,
+    required this.totalExpenses,
+    required this.netEarnings,
+    required this.netPerKm,
+  });
+
+  final String vehicleId;
+  final int completedJourneys;
+  final int totalKilometers;
+  final double grossIncome;
+  final double totalExpenses;
+  final double netEarnings;
+  final double netPerKm;
 }
 
 class _VehiclePeriod {

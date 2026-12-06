@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 
 import 'package:myapp/providers/expense_provider.dart';
 import 'package:myapp/providers/income_provider.dart';
+import 'package:myapp/providers/vehicle_provider.dart';
 import 'package:myapp/services/analytics_engine.dart';
 import 'package:myapp/theme/app_theme.dart';
 
@@ -10,10 +11,15 @@ class ReportsWidgets {
   static Widget buildReports(
     BuildContext context,
     ExpenseProvider expenseProvider,
-    IncomeProvider incomeProvider,
-  ) {
-    final incomes = incomeProvider.filteredIncomes;
-    final expenses = expenseProvider.filteredExpenses;
+    IncomeProvider incomeProvider, {
+    VehicleProvider? vehicleProvider,
+  }) {
+    final incomes = incomeProvider.filteredIncomes
+        .where((i) => vehicleProvider?.matchesSelectedVehicle(i.vehicleId) ?? true)
+        .toList();
+    final expenses = expenseProvider.filteredExpenses
+        .where((e) => vehicleProvider?.matchesSelectedVehicle(e.vehicleId) ?? true)
+        .toList();
 
     final totalExpenses = AnalyticsEngine.totalExpenses(expenses);
     final totalGrossIncome = AnalyticsEngine.completedGrossIncome(incomes);

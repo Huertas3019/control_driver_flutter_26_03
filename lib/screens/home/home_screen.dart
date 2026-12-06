@@ -22,7 +22,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Vehicle? _effectiveVehicle(VehicleProvider provider) {
-    if (provider.vehicles.isEmpty) return null;
+    if (provider.vehicles.isEmpty || provider.isAllVehiclesSelected) {
+      return null;
+    }
     final selectedId = provider.selectedVehicle?.id;
     if (selectedId != null) {
       for (final v in provider.vehicles) {
@@ -41,7 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final maintenanceProvider = context.watch<MaintenanceProvider>();
 
     final selectedVehicle = _effectiveVehicle(vehicleProvider);
-    if (selectedVehicle != null &&
+    if (!vehicleProvider.isAllVehiclesSelected &&
+        selectedVehicle != null &&
         selectedVehicle.id != null &&
         vehicleProvider.selectedVehicle?.id != selectedVehicle.id) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     selectedVehicle,
                                   ),
                                   const SizedBox(height: AppSpacing.md),
-                                  _buildFinancialOverview(),
+                                  _buildFinancialOverview(vehicleProvider),
                                 ],
                               ),
                             ),
@@ -101,13 +104,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                 children: [
                                   _buildMaintenanceAlerts(
                                     context,
+                                    vehicleProvider,
                                     selectedVehicle,
                                     incomeProvider,
                                     expenseProvider,
                                     maintenanceProvider,
                                   ),
                                   const SizedBox(height: AppSpacing.md),
-                                  _buildActiveWorkdayCard(incomeProvider),
+                                  _buildActiveWorkdayCard(
+                                    incomeProvider,
+                                    vehicleProvider,
+                                  ),
                                   const SizedBox(height: AppSpacing.md),
                                   _buildFuelPrompt(
                                     context,
@@ -124,13 +131,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       else ...[
                         _buildMaintenanceAlerts(
                           context,
+                          vehicleProvider,
                           selectedVehicle,
                           incomeProvider,
                           expenseProvider,
                           maintenanceProvider,
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        _buildActiveWorkdayCard(incomeProvider),
+                        _buildActiveWorkdayCard(
+                          incomeProvider,
+                          vehicleProvider,
+                        ),
                         const SizedBox(height: AppSpacing.md),
                         _buildVehicleSelector(vehicleProvider, selectedVehicle),
                         const SizedBox(height: AppSpacing.md),
@@ -140,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           expenseProvider,
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        _buildFinancialOverview(),
+                        _buildFinancialOverview(vehicleProvider),
                         const SizedBox(height: AppSpacing.lg),
                         _buildAdvancedReportsCard(context),
                       ],
@@ -149,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         context,
                         expenseProvider,
                         incomeProvider,
+                        vehicleProvider: vehicleProvider,
                       ),
                     ],
                   ),
@@ -218,7 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (provider.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (provider.vehicles.isEmpty || selectedVehicle == null) {
+    if (provider.vehicles.isEmpty) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -251,9 +263,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final validVehicles = provider.vehicles
         .where((v) => v.id != null && v.id!.isNotEmpty)
         .toList();
-    final selectedId = validVehicles.any((v) => v.id == selectedVehicle.id)
-        ? selectedVehicle.id
-        : (validVehicles.isNotEmpty ? validVehicles.first.id : null);
+    final selectedId = provider.isAllVehiclesSelected
+        ? VehicleProvider.allVehiclesId
+        : (selectedVehicle != null &&
+                  validVehicles.any((v) => v.id == selectedVehicle.id)
+              ? selectedVehicle.id
+              : (validVehicles.isNotEmpty
+                    ? validVehicles.first.id
+                    : VehicleProvider.allVehiclesId));
 
     return Card(
       child: DropdownButtonFormField<String>(
@@ -261,19 +278,30 @@ class _HomeScreenState extends State<HomeScreen> {
         isExpanded: true,
         initialValue: selectedId,
         onChanged: (String? newId) {
-          if (newId != null) {
+          if (newId == VehicleProvider.allVehiclesId) {
+            provider.selectAllVehicles();
+          } else if (newId != null) {
             provider.setSelectedVehicleId(newId);
           }
         },
-        items: validVehicles.map<DropdownMenuItem<String>>((Vehicle vehicle) {
-          return DropdownMenuItem<String>(
-            value: vehicle.id!,
+        items: [
+          const DropdownMenuItem<String>(
+            value: VehicleProvider.allVehiclesId,
             child: Text(
-              '${vehicle.brand} ${vehicle.model}',
+              'Todos los vehículos',
               overflow: TextOverflow.ellipsis,
             ),
-          );
-        }).toList(),
+          ),
+          ...validVehicles.map<DropdownMenuItem<String>>((Vehicle vehicle) {
+            return DropdownMenuItem<String>(
+              value: vehicle.id!,
+              child: Text(
+                '${vehicle.brand} ${vehicle.model}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }),
+        ],
         decoration: InputDecoration(
           labelText: 'Vehículo Seleccionado',
           border: OutlineInputBorder(
@@ -331,13 +359,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildActiveWorkdayCard(IncomeProvider provider) {
+  Widget _buildActiveWorkdayCard(
+    IncomeProvider provider,
+    VehicleProvider vehicleProvider,
+  ) {
     if (provider.isLoading) return const SizedBox.shrink();
 
     final activeIncome = provider.activeIncome;
     if (activeIncome == null) return const SizedBox.shrink();
 
     final colorScheme = Theme.of(context).colorScheme;
+    final vehicleLabel = vehicleProvider.vehicles.length > 1
+        ? vehicleProvider.vehicleLabel(activeIncome.vehicleId)
+        : null;
     return Card(
       color: colorScheme.primaryContainer,
       child: Padding(
@@ -372,6 +406,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (vehicleLabel != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Vehículo: $vehicleLabel',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Km Inicial: ${activeIncome.initialOdometer} km',
@@ -414,11 +458,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildFinancialOverview() {
+  Widget _buildFinancialOverview(VehicleProvider vehicleProvider) {
     return Consumer2<ExpenseProvider, IncomeProvider>(
       builder: (context, expenseProvider, incomeProvider, child) {
-        final filteredIncomes = incomeProvider.filteredIncomes;
-        final filteredExpenses = expenseProvider.filteredExpenses;
+        final filteredIncomes = incomeProvider.filteredIncomes
+            .where((i) => vehicleProvider.matchesSelectedVehicle(i.vehicleId))
+            .toList();
+        final filteredExpenses = expenseProvider.filteredExpenses
+            .where((e) => vehicleProvider.matchesSelectedVehicle(e.vehicleId))
+            .toList();
         final totalIncome = AnalyticsEngine.completedGrossIncome(
           filteredIncomes,
         );
@@ -520,73 +568,88 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildMaintenanceAlerts(
     BuildContext context,
+    VehicleProvider vehicleProvider,
     Vehicle? selectedVehicle,
     IncomeProvider ip,
     ExpenseProvider ep,
     MaintenanceProvider mp,
   ) {
-    final vehicleId = selectedVehicle?.id;
-    if (vehicleId == null || vehicleId.isEmpty) {
+    final targetVehicles = vehicleProvider.isAllVehiclesSelected
+        ? vehicleProvider.vehicles
+            .where((v) => v.id != null && v.id!.isNotEmpty)
+            .toList()
+        : (selectedVehicle != null &&
+                  selectedVehicle.id != null &&
+                  selectedVehicle.id!.isNotEmpty
+              ? [selectedVehicle]
+              : <Vehicle>[]);
+    if (targetVehicles.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final currentOdometer = _getCurrentOdometer(ip, ep, vehicleId);
-    if (currentOdometer == 0) return const SizedBox.shrink(); // No data yet
-
-    final vehicleMaintenances = mp.maintenances
-        .where((m) => m.vehicleId == vehicleId)
-        .toList();
-    if (vehicleMaintenances.isEmpty) return const SizedBox.shrink();
-
     final colorScheme = Theme.of(context).colorScheme;
-    List<Widget> alertCards = [];
+    final showVehiclePrefix = vehicleProvider.isAllVehiclesSelected &&
+        targetVehicles.length > 1;
+    final List<Widget> alertCards = [];
 
-    for (var m in vehicleMaintenances) {
-      final nextDue = m.nextDueKm;
-      final diff = nextDue - currentOdometer;
+    for (final vehicle in targetVehicles) {
+      final vehicleId = vehicle.id!;
+      final currentOdometer = _getCurrentOdometer(ip, ep, vehicleId);
+      if (currentOdometer == 0) continue;
 
-      if (diff <= 100) {
-        final isOverdue = diff < 0;
-        alertCards.add(
-          Card(
-            color: isOverdue
-                ? colorScheme.errorContainer
-                : colorScheme.secondaryContainer,
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: Icon(
-                Icons.warning_amber_rounded,
-                color: isOverdue
-                    ? colorScheme.onErrorContainer
-                    : colorScheme.onSecondaryContainer,
-                size: 32,
-              ),
-              title: Text(
-                '${m.description} ${isOverdue ? 'Vencido' : 'Próximo'}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
+      final vehicleMaintenances = mp.maintenances
+          .where((m) => m.vehicleId == vehicleId)
+          .toList();
+      for (final m in vehicleMaintenances) {
+        final nextDue = m.nextDueKm;
+        final diff = nextDue - currentOdometer;
+
+        if (diff <= 100) {
+          final isOverdue = diff < 0;
+          final titlePrefix = showVehiclePrefix
+              ? '${vehicle.brand} ${vehicle.model} · '
+              : '';
+          alertCards.add(
+            Card(
+              color: isOverdue
+                  ? colorScheme.errorContainer
+                  : colorScheme.secondaryContainer,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: Icon(
+                  Icons.warning_amber_rounded,
                   color: isOverdue
                       ? colorScheme.onErrorContainer
                       : colorScheme.onSecondaryContainer,
+                  size: 32,
                 ),
-              ),
-              subtitle: Text(
-                isOverdue
-                    ? 'Te pasaste por ${diff.abs()} km (Toca a los $nextDue km)'
-                    : 'Faltan $diff km (Toca a los $nextDue km)',
-                style: TextStyle(
-                  color: isOverdue
-                      ? colorScheme.onErrorContainer
-                      : colorScheme.onSecondaryContainer,
+                title: Text(
+                  '$titlePrefix${m.description} ${isOverdue ? 'Vencido' : 'Próximo'}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isOverdue
+                        ? colorScheme.onErrorContainer
+                        : colorScheme.onSecondaryContainer,
+                  ),
                 ),
-              ),
-              trailing: FilledButton.tonal(
-                onPressed: () => context.push('/maintenance'),
-                child: const Text('Ver'),
+                subtitle: Text(
+                  isOverdue
+                      ? 'Te pasaste por ${diff.abs()} km (Toca a los $nextDue km)'
+                      : 'Faltan $diff km (Toca a los $nextDue km)',
+                  style: TextStyle(
+                    color: isOverdue
+                        ? colorScheme.onErrorContainer
+                        : colorScheme.onSecondaryContainer,
+                  ),
+                ),
+                trailing: FilledButton.tonal(
+                  onPressed: () => context.push('/maintenance'),
+                  child: const Text('Ver'),
+                ),
               ),
             ),
-          ),
-        );
+          );
+        }
       }
     }
 

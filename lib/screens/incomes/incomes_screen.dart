@@ -59,12 +59,15 @@ class IncomesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final incomeProvider = context.watch<IncomeProvider>();
-    final filteredIncomes = incomeProvider.filteredIncomes;
+    final vehicleProvider = context.watch<VehicleProvider>();
+    final filteredIncomes = incomeProvider.filteredIncomes
+        .where((i) => vehicleProvider.matchesSelectedVehicle(i.vehicleId))
+        .toList();
     final activeIncome = incomeProvider.activeIncome;
-    final hasCrossMonthActive =
+    final hasUnshownActive =
         activeIncome != null &&
         !filteredIncomes.any((i) => i.id == activeIncome.id);
-    final incomes = hasCrossMonthActive
+    final incomes = hasUnshownActive
         ? <Income>[activeIncome, ...filteredIncomes]
         : filteredIncomes;
 
@@ -72,6 +75,11 @@ class IncomesScreen extends StatelessWidget {
       'MMMM yyyy',
       'es',
     ).format(incomeProvider.selectedDate);
+    final vehicleSubtitle = vehicleProvider.vehicles.length > 1
+        ? (vehicleProvider.isAllVehiclesSelected
+              ? ' · Todos los vehículos'
+              : ' · ${vehicleProvider.vehicleLabel(vehicleProvider.selectedVehicleId)}')
+        : '';
 
     return Scaffold(
       appBar: AppBar(
@@ -91,7 +99,7 @@ class IncomesScreen extends StatelessWidget {
           children: [
             const Text('Ingresos y Jornadas'),
             Text(
-              monthName,
+              '$monthName$vehicleSubtitle',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -131,8 +139,12 @@ class IncomesScreen extends StatelessWidget {
                       final isCompleted = income.isCompleted;
                       final isFromOtherMonth =
                           !isCompleted &&
-                          hasCrossMonthActive &&
-                          index == 0;
+                          hasUnshownActive &&
+                          index == 0 &&
+                          (income.date.year !=
+                                  incomeProvider.selectedDate.year ||
+                              income.date.month !=
+                                  incomeProvider.selectedDate.month);
                       final colorScheme = Theme.of(context).colorScheme;
                       return Card(
                         margin: const EdgeInsets.symmetric(
@@ -453,6 +465,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
   late final TextEditingController _extraEarningCtrl;
   late DateTime _selectedDate;
   String? _selectedPlatform;
+  String? _selectedVehicleId;
 
   bool get _isCompleting => widget.mode == IncomeDialogMode.complete;
   bool get _requiresCompletionFields =>
@@ -467,6 +480,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
   void initState() {
     super.initState();
     final income = widget.income;
+    final vehicleProvider = context.read<VehicleProvider>();
     _initialOdometerCtrl = TextEditingController(
       text: income?.initialOdometer.toString() ?? '',
     );
@@ -483,6 +497,12 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
     );
     _selectedDate = income?.date ?? DateTime.now();
     _selectedPlatform = income?.platform;
+    _selectedVehicleId =
+        income?.vehicleId ??
+        vehicleProvider.selectedVehicle?.id ??
+        (vehicleProvider.vehicles.isNotEmpty
+            ? vehicleProvider.vehicles.first.id
+            : null);
   }
 
   @override
@@ -540,12 +560,14 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
     final income = widget.income;
 
     final effectiveVehicleId =
-        income?.vehicleId ?? vehicleProvider.selectedVehicle?.id;
+        _selectedVehicleId ??
+        income?.vehicleId ??
+        vehicleProvider.selectedVehicle?.id;
     if (effectiveVehicleId == null || effectiveVehicleId.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Error: Debes seleccionar un vehículo en Inicio primero.',
+            'Error: Debes registrar o seleccionar un vehículo primero.',
           ),
         ),
       );
@@ -715,7 +737,48 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
                 },
               ),
               const SizedBox(height: 16),
-              if (_canEditStartFields)
+              if (_canEditStartFields) ...[
+                Consumer<VehicleProvider>(
+                  builder: (context, vehicleProvider, child) {
+                    final validVehicles = vehicleProvider.vehicles
+                        .where((v) => v.id != null && v.id!.isNotEmpty)
+                        .toList();
+                    if (validVehicles.length <= 1) {
+                      return const SizedBox.shrink();
+                    }
+                    final currentVehicleId =
+                        validVehicles.any((v) => v.id == _selectedVehicleId)
+                        ? _selectedVehicleId
+                        : validVehicles.first.id;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey(currentVehicleId),
+                        isExpanded: true,
+                        initialValue: currentVehicleId,
+                        decoration: const InputDecoration(
+                          labelText: 'Vehículo',
+                        ),
+                        items: validVehicles
+                            .map(
+                              (v) => DropdownMenuItem<String>(
+                                value: v.id!,
+                                child: Text(
+                                  '${v.brand} ${v.model}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedVehicleId = value;
+                          });
+                        },
+                      ),
+                    );
+                  },
+                ),
                 Consumer<PlatformProvider>(
                   builder: (context, platformProvider, child) {
                     final names = <String>{
@@ -759,8 +822,8 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
                           : null,
                     );
                   },
-                )
-              else if (widget.income != null)
+                ),
+              ] else if (widget.income != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                   child: Text(

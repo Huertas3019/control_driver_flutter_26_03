@@ -20,22 +20,30 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final vehicleProvider = context.watch<VehicleProvider>();
 
     final selectedVehicleId = vehicleProvider.selectedVehicle?.id;
+    final hasVehicles = vehicleProvider.vehicles.isNotEmpty;
 
-    if (selectedVehicleId == null) {
+    if (!hasVehicles && selectedVehicleId == null) {
       return Scaffold(
         appBar: AppBar(
           leading: _buildBackButton(context),
           title: const Text('Mantenimiento'),
         ),
         body: const Center(
-          child: Text('Selecciona un vehículo en Inicio primero.'),
+          child: Text('Registra un vehículo primero.'),
         ),
       );
     }
 
     final maintenances = maintenanceProvider.maintenances
-        .where((m) => m.vehicleId == selectedVehicleId)
+        .where((m) => vehicleProvider.matchesSelectedVehicle(m.vehicleId))
         .toList();
+    final defaultVehicleId =
+        selectedVehicleId ??
+        vehicleProvider.vehicles.first.id ??
+        '';
+    final showVehicleInCard =
+        vehicleProvider.isAllVehiclesSelected &&
+        vehicleProvider.vehicles.length > 1;
 
     return Scaffold(
       appBar: AppBar(
@@ -100,6 +108,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: 4),
+                              if (showVehicleInCard)
+                                Text(
+                                  'Vehículo: ${vehicleProvider.vehicleLabel(maintenance.vehicleId)}',
+                                ),
                               Text(
                                 'Último: ${maintenance.lastMaintenanceKm} km | Próximo: ${maintenance.nextDueKm} km',
                               ),
@@ -112,7 +124,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                               if (value == 'edit') {
                                 _showMaintenanceDialog(
                                   context,
-                                  selectedVehicleId,
+                                  maintenance.vehicleId,
                                   maintenanceProvider,
                                   maintenance: maintenance,
                                 );
@@ -169,11 +181,13 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Agregar mantenimiento',
-        onPressed: () => _showMaintenanceDialog(
-          context,
-          selectedVehicleId,
-          maintenanceProvider,
-        ),
+        onPressed: defaultVehicleId.isEmpty
+            ? null
+            : () => _showMaintenanceDialog(
+                context,
+                defaultVehicleId,
+                maintenanceProvider,
+              ),
         child: const Icon(Icons.add),
       ),
     );

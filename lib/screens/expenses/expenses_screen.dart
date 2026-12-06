@@ -32,9 +32,17 @@ class ExpensesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expenseProvider = context.watch<ExpenseProvider>();
-    final expenses = expenseProvider.filteredExpensesWithReference;
+    final vehicleProvider = context.watch<VehicleProvider>();
+    final expenses = expenseProvider.filteredExpensesWithReference
+        .where((e) => vehicleProvider.matchesSelectedVehicle(e.vehicleId))
+        .toList();
     final selectedDate = expenseProvider.selectedDate;
     final monthName = DateFormat('MMMM yyyy', 'es').format(selectedDate);
+    final vehicleSubtitle = vehicleProvider.vehicles.length > 1
+        ? (vehicleProvider.isAllVehiclesSelected
+              ? ' · Todos los vehículos'
+              : ' · ${vehicleProvider.vehicleLabel(vehicleProvider.selectedVehicleId)}')
+        : '';
 
     return Scaffold(
       appBar: AppBar(
@@ -54,7 +62,7 @@ class ExpensesScreen extends StatelessWidget {
           children: [
             const Text('Movimientos y Gastos'),
             Text(
-              monthName,
+              '$monthName$vehicleSubtitle',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -399,6 +407,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
   late final TextEditingController _odometerController;
   late final TextEditingController _litersController;
   String? _selectedCategory;
+  String? _selectedVehicleId;
   late bool _isCashPayment;
   late DateTime _selectedDate;
 
@@ -406,6 +415,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
   void initState() {
     super.initState();
     final expense = widget.expense;
+    final vehicleProvider = context.read<VehicleProvider>();
     _amountController = TextEditingController(
       text: expense?.amount.toString() ?? '',
     );
@@ -421,6 +431,12 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
           : '',
     );
     _selectedCategory = expense?.category;
+    _selectedVehicleId =
+        expense?.vehicleId ??
+        vehicleProvider.selectedVehicle?.id ??
+        (vehicleProvider.vehicles.isNotEmpty
+            ? vehicleProvider.vehicles.first.id
+            : null);
     _isCashPayment = expense?.isCash ?? true;
     _selectedDate = expense?.date ?? DateTime.now();
   }
@@ -439,6 +455,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
 
     final expense = widget.expense;
     final effectiveVehicleId =
+        _selectedVehicleId ??
         expense?.vehicleId ??
         context.read<VehicleProvider>().selectedVehicle?.id;
     if (effectiveVehicleId == null || effectiveVehicleId.trim().isEmpty) {
@@ -586,6 +603,45 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
                 },
               ),
               const SizedBox(height: 16),
+              Consumer<VehicleProvider>(
+                builder: (context, vehicleProvider, child) {
+                  final validVehicles = vehicleProvider.vehicles
+                      .where((v) => v.id != null && v.id!.isNotEmpty)
+                      .toList();
+                  if (validVehicles.length <= 1) {
+                    return const SizedBox.shrink();
+                  }
+                  final currentVehicleId =
+                      validVehicles.any((v) => v.id == _selectedVehicleId)
+                      ? _selectedVehicleId
+                      : validVehicles.first.id;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey(currentVehicleId),
+                      isExpanded: true,
+                      initialValue: currentVehicleId,
+                      decoration: const InputDecoration(labelText: 'Vehículo'),
+                      items: validVehicles
+                          .map(
+                            (v) => DropdownMenuItem<String>(
+                              value: v.id!,
+                              child: Text(
+                                '${v.brand} ${v.model}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedVehicleId = value;
+                        });
+                      },
+                    ),
+                  );
+                },
+              ),
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: _selectedCategory,

@@ -49,14 +49,17 @@ void main() {
 
     final incomeProvider = IncomeProvider(null);
     final expenseProvider = ExpenseProvider(null);
+    final vehicleProvider = VehicleProvider(null);
     addTearDown(incomeProvider.dispose);
     addTearDown(expenseProvider.dispose);
+    addTearDown(vehicleProvider.dispose);
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<IncomeProvider>.value(value: incomeProvider),
           ChangeNotifierProvider<ExpenseProvider>.value(value: expenseProvider),
+          ChangeNotifierProvider<VehicleProvider>.value(value: vehicleProvider),
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
@@ -178,11 +181,12 @@ void main() {
 
     await tester.tap(find.text('Mantenimiento'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Selecciona un vehículo en Inicio primero.'),
-      findsOneWidget,
-    );
+    expect(find.text('No hay mantenimientos registrados.'), findsOneWidget);
     expect(find.byTooltip('Volver'), findsOneWidget);
+
+    vehicleProvider.selectAllVehicles();
+    await tester.pumpAndSettle();
+    expect(find.text('No hay mantenimientos registrados.'), findsOneWidget);
 
     vehicleProvider.setSelectedVehicleId('vehicle-1');
     await tester.pumpAndSettle();

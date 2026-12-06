@@ -5,6 +5,8 @@ import 'package:myapp/services/firestore_service.dart';
 import 'package:uuid/uuid.dart';
 
 class VehicleProvider with ChangeNotifier {
+  static const String allVehiclesId = '__all_vehicles__';
+
   final FirestoreService _firestoreService;
   StreamSubscription? _vehicleSubscription;
 
@@ -13,10 +15,14 @@ class VehicleProvider with ChangeNotifier {
 
   List<Vehicle> _vehicles;
   Vehicle? _selectedVehicle;
+  bool _isAllVehiclesSelected = false;
   bool _isLoading = false;
 
   List<Vehicle> get vehicles => _vehicles;
   Vehicle? get selectedVehicle => _selectedVehicle;
+  bool get isAllVehiclesSelected => _isAllVehiclesSelected;
+  String? get selectedVehicleId =>
+      _isAllVehiclesSelected ? null : _selectedVehicle?.id;
   bool get isLoading => _isLoading;
 
   VehicleProvider(
@@ -25,6 +31,9 @@ class VehicleProvider with ChangeNotifier {
     List<Vehicle> initialVehicles = const [],
   }) : _firestoreService = firestoreService ?? FirestoreService(),
        _vehicles = List<Vehicle>.from(initialVehicles) {
+    if (_vehicles.isNotEmpty) {
+      _selectedVehicle = _vehicles.first;
+    }
     if (_userId?.isNotEmpty == true) {
       if (initialVehicles.isEmpty) fetchVehicles();
     }
@@ -37,6 +46,7 @@ class VehicleProvider with ChangeNotifier {
     _vehicleSubscription = null;
     _vehicles = [];
     _selectedVehicle = null;
+    _isAllVehiclesSelected = false;
     _isLoading = newUserId != null && newUserId.isNotEmpty;
     notifyListeners();
     if (_isLoading) fetchVehicles();
@@ -69,6 +79,9 @@ class VehicleProvider with ChangeNotifier {
             _vehicles = vehicles;
             if (_vehicles.isEmpty) {
               _selectedVehicle = null;
+              _isAllVehiclesSelected = false;
+            } else if (_isAllVehiclesSelected) {
+              _selectedVehicle = null;
             } else if (_selectedVehicle == null) {
               _selectedVehicle = _vehicles.first;
             } else {
@@ -88,13 +101,40 @@ class VehicleProvider with ChangeNotifier {
         );
   }
 
-  void setSelectedVehicleId(String vehicleId) {
+  void selectAllVehicles() {
+    if (_isAllVehiclesSelected && _selectedVehicle == null) return;
+    _isAllVehiclesSelected = true;
+    _selectedVehicle = null;
+    notifyListeners();
+  }
+
+  void setSelectedVehicleId(String? vehicleId) {
+    if (vehicleId == null || vehicleId == allVehiclesId) {
+      selectAllVehicles();
+      return;
+    }
     try {
       _selectedVehicle = _vehicles.firstWhere((v) => v.id == vehicleId);
+      _isAllVehiclesSelected = false;
     } catch (e) {
       _selectedVehicle = null;
     }
     notifyListeners();
+  }
+
+  bool matchesSelectedVehicle(String? vehicleId) {
+    if (_isAllVehiclesSelected || _selectedVehicle == null) return true;
+    return vehicleId == _selectedVehicle!.id;
+  }
+
+  String vehicleLabel(String? vehicleId) {
+    if (vehicleId == null || vehicleId.isEmpty) return 'Sin vehículo';
+    for (final v in _vehicles) {
+      if (v.id == vehicleId) {
+        return '${v.brand} ${v.model}'.trim();
+      }
+    }
+    return 'Vehículo';
   }
 
   Future<void> addVehicle(Vehicle vehicle) async {
