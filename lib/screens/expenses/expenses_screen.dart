@@ -395,8 +395,6 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
     'Combustible',
     'Mantenimiento',
     'Seguro',
-    'Limpieza',
-    'Peajes',
     'Impuestos',
     'Otros',
   ];
@@ -410,6 +408,15 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
   String? _selectedVehicleId;
   late bool _isCashPayment;
   late DateTime _selectedDate;
+  bool _isSubmitting = false;
+
+  bool get _hasCategory => _selectedCategory != null;
+  bool get _showLiters =>
+      _selectedCategory == 'Combustible' || _selectedCategory == 'Otros';
+  bool get _showOdometer =>
+      _selectedCategory == 'Combustible' ||
+      _selectedCategory == 'Mantenimiento' ||
+      _selectedCategory == 'Otros';
 
   @override
   void initState() {
@@ -451,6 +458,7 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting || !_hasCategory) return;
     if (!_formKey.currentState!.validate()) return;
 
     final expense = widget.expense;
@@ -503,20 +511,23 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
         mappedType = ExpenseType.otros;
     }
 
-    final liters = (mappedType == ExpenseType.nafta)
+    final liters = _showLiters
         ? (double.tryParse(
                 _litersController.text.trim().replaceAll(',', '.'),
               ) ??
               0.0)
         : 0.0;
     final pricePerLiter = (liters > 0) ? (amount / liters) : 0.0;
+    final odometer = _showOdometer
+        ? int.parse(_odometerController.text.trim())
+        : (expense?.odometer ?? 0);
 
     final newExpense = Expense(
       id: expense?.id ?? const Uuid().v4(),
       userId: currentUserId,
       vehicleId: effectiveVehicleId,
       amount: amount,
-      odometer: int.parse(_odometerController.text.trim()),
+      odometer: odometer,
       category: _selectedCategory!,
       type: mappedType,
       date: _selectedDate,
@@ -527,10 +538,12 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
     );
 
     if (expense == null) {
+      setState(() => _isSubmitting = true);
       try {
         await widget.provider.addExpense(newExpense);
       } catch (_) {
         if (!mounted) return;
+        setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -543,10 +556,12 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
         return;
       }
     } else {
+      setState(() => _isSubmitting = true);
       try {
         await widget.provider.updateExpense(newExpense);
       } catch (_) {
         if (!mounted) return;
+        setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -561,7 +576,10 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
     }
 
     if (mounted) {
-      Navigator.of(context).pop();
+      final route = ModalRoute.of(context);
+      if (route != null && route.isActive && route.isCurrent) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -665,20 +683,25 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
                 validator: (value) =>
                     value == null ? 'Selecciona una categoría' : null,
               ),
-              if (_selectedCategory == 'Combustible') ...[
+              if (_showLiters) ...[
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _litersController,
-                  decoration: const InputDecoration(
-                    labelText: 'Litros de Nafta',
+                  enabled: _hasCategory && !_isSubmitting,
+                  decoration: InputDecoration(
+                    labelText: _selectedCategory == 'Combustible'
+                        ? 'Litros de Nafta'
+                        : 'Litros (Opcional)',
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   validator: (value) {
-                    final liters = double.tryParse(
-                      (value ?? '').trim().replaceAll(',', '.'),
-                    );
+                    final raw = (value ?? '').trim();
+                    if (_selectedCategory == 'Otros' && raw.isEmpty) {
+                      return null;
+                    }
+                    final liters = double.tryParse(raw.replaceAll(',', '.'));
                     return liters == null || !liters.isFinite || liters <= 0
                         ? 'Ingresa litros válidos'
                         : null;
@@ -688,11 +711,13 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _amountController,
+                enabled: _hasCategory && !_isSubmitting,
                 decoration: const InputDecoration(labelText: 'Monto (\$)'),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 validator: (value) {
+                  if (!_hasCategory) return null;
                   final amount = double.tryParse(
                     (value ?? '').trim().replaceAll(',', '.'),
                   );
@@ -701,21 +726,26 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
                       : null;
                 },
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _odometerController,
-                decoration: const InputDecoration(labelText: 'Kilometraje'),
-                keyboardType: TextInputType.number,
-                validator: (value) {
-                  final odometer = int.tryParse((value ?? '').trim());
-                  return odometer == null || odometer < 0
-                      ? 'Kilometraje inválido'
-                      : null;
-                },
-              ),
+              if (!_hasCategory || _showOdometer) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _odometerController,
+                  enabled: _hasCategory && _showOdometer && !_isSubmitting,
+                  decoration: const InputDecoration(labelText: 'Kilometraje'),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (!_hasCategory || !_showOdometer) return null;
+                    final odometer = int.tryParse((value ?? '').trim());
+                    return odometer == null || odometer < 0
+                        ? 'Kilometraje inválido'
+                        : null;
+                  },
+                ),
+              ],
               const SizedBox(height: 16),
               TextFormField(
                 controller: _descriptionController,
+                enabled: _hasCategory && !_isSubmitting,
                 decoration: const InputDecoration(
                   labelText: 'Descripción (Opcional)',
                 ),
@@ -726,12 +756,18 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
         ElevatedButton(
-          onPressed: _submit,
-          child: const Text('Guardar'),
+          onPressed: (_hasCategory && !_isSubmitting) ? _submit : null,
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Guardar'),
         ),
       ],
     );

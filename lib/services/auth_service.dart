@@ -89,6 +89,18 @@ class AuthService with ChangeNotifier {
     await _auth.signOut();
   }
 
+  Future<String?> sendPasswordResetEmail({required String email}) async {
+    _setLoading(true);
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+      return null; // Success
+    } on FirebaseAuthException catch (e) {
+      return messageForAuthException(e);
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();

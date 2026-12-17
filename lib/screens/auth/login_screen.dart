@@ -15,6 +15,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+  int _failedAttempts = 0;
 
   @override
   void dispose() {
@@ -37,15 +39,96 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (error != null) {
         if (!mounted) return;
+        setState(() {
+          _failedAttempts++;
+        });
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(error)));
       }
     } catch (e) {
       if (!mounted) return;
+      setState(() {
+        _failedAttempts++;
+      });
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _showResetPasswordDialog() async {
+    final resetEmailCtrl = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final resetFormKey = GlobalKey<FormState>();
+    final authService = Provider.of<AuthService>(context, listen: false);
+
+    final emailToReset = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Recuperar contraseña'),
+        content: Form(
+          key: resetFormKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.',
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: resetEmailCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) =>
+                    value == null || !value.trim().contains('@')
+                    ? 'Email inválido'
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (!resetFormKey.currentState!.validate()) return;
+              Navigator.of(dialogContext).pop(resetEmailCtrl.text.trim());
+            },
+            child: const Text('Enviar enlace'),
+          ),
+        ],
+      ),
+    );
+    resetEmailCtrl.dispose();
+
+    if (emailToReset == null || emailToReset.isEmpty || !mounted) return;
+
+    final error = await authService.sendPasswordResetEmail(email: emailToReset);
+    if (!mounted) return;
+    if (error == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Si existe una cuenta para $emailToReset, recibirás un correo para restablecer tu contraseña.',
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     }
   }
 
@@ -96,15 +179,41 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _passwordController,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Contraseña',
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword
+                              ? 'Mostrar contraseña'
+                              : 'Ocultar contraseña',
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                        ),
                       ),
-                      obscureText: true,
+                      obscureText: _obscurePassword,
                       validator: (value) => value == null || value.length < 6
                           ? 'La contraseña es muy corta'
                           : null,
                     ),
+                    if (_failedAttempts > 0) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: isLoading ? null : _showResetPasswordDialog,
+                          icon: const Icon(Icons.lock_reset_rounded, size: 18),
+                          label: const Text('¿Olvidaste tu contraseña?'),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     ElevatedButton(
                       onPressed: isLoading ? null : _login,

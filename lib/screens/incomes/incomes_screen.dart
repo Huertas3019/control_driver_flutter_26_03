@@ -466,6 +466,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
   late DateTime _selectedDate;
   String? _selectedPlatform;
   String? _selectedVehicleId;
+  bool _isSubmitting = false;
 
   bool get _isCompleting => widget.mode == IncomeDialogMode.complete;
   bool get _requiresCompletionFields =>
@@ -553,6 +554,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
     final vehicleProvider = context.read<VehicleProvider>();
@@ -647,6 +649,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
     );
 
     if (income == null) {
+      setState(() => _isSubmitting = true);
       try {
         await widget.provider.addIncome(newIncome);
         if (mounted) {
@@ -656,6 +659,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
         }
       } catch (_) {
         if (!mounted) return;
+        setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -668,6 +672,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
         return;
       }
     } else {
+      setState(() => _isSubmitting = true);
       try {
         await widget.provider.updateIncome(newIncome);
         if (mounted) {
@@ -685,6 +690,7 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
         }
       } catch (_) {
         if (!mounted) return;
+        setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -699,7 +705,10 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
     }
 
     if (mounted) {
-      Navigator.of(context).pop();
+      final route = ModalRoute.of(context);
+      if (route != null && route.isActive && route.isCurrent) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -919,12 +928,18 @@ class _IncomeFormDialogState extends State<_IncomeFormDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
         ElevatedButton(
-          onPressed: _submit,
-          child: Text(_submitLabel),
+          onPressed: _isSubmitting ? null : _submit,
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(_submitLabel),
         ),
       ],
     );
